@@ -1,0 +1,19 @@
+# A code project: git status plus a generated tracker table.
+name: Website
+group: Writing
+color: orange
+order: 40
+description: Personal site and the posts behind it.
+path: ~/code/website
+links:
+  - { label: Live site, url: "https://example.com" }
+widgets:
+  - type: phases                   # a markdown table with "done/total" counts
+    file: TRACKER.md
+    heading: ^Phases$
+    card: true
+  - type: checklist
+    title: Phase tasks
+    file: phases/*.md
+    after: [node, scripts/build-tracker.mjs]   # regenerate TRACKER.md after each tick
+  - type: git

@@ -1,0 +1,15 @@
+# Template: bin/deploy fills in @DIR@ and @PHP@ and installs it as a systemd user unit.
+[Unit]
+Description=Muster scheduler (ntfy alerts every 5 minutes, morning digest)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=@DIR@
+ExecStart=@PHP@ artisan schedule:work
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

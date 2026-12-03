@@ -1,0 +1,174 @@
+# Muster
+
+Muster is a dark-mode dashboard for every project on your machine. Each project gets a live snapshot read straight from the files it already keeps (checklists, phase files, tracker tables, git repos, service URLs), and you can tick tasks off from the page, with the date written back into the file.
+
+It runs on `localhost` as a systemd user service that starts at boot, and opens as its own window from the app launcher. A second service runs the scheduler for optional push alerts and a morning digest. Optional plugins add Google Calendar, read-only Gmail, a [career-ops](https://github.com/santifer/career-ops) job tracker and a Proxmox host.
+
+**Ctrl+K** (or `/`) searches project names and every markdown file in every registered project. Results open in a built-in viewer with the term highlighted.
+
+## Requirements
+
+- Linux with systemd (user services and `loginctl` linger)
+- PHP 8.3 or newer with the `pdo_sqlite`, `mbstring` and `posix` extensions, and [Composer](https://getcomposer.org)
+- Node 22 or newer (builds the assets; also runs project CLIs from the `after:` option and the career-ops plugin)
+- [ripgrep](https://github.com/BurntSushi/ripgrep) (`rg`) for search
+- Optional: a Chromium-family browser for the app window. Without one the launcher opens a normal tab
+
+Built with [Laravel](https://laravel.com/docs) 13, [Livewire](https://livewire.laravel.com) 4 and Tailwind 4. SQLite holds sessions and cache only; everything shown is read live from your files.
+
+## Install
+
+```bash
+git clone https://github.com/pddevins/muster.git ~/Muster
+cd ~/Muster
+bin/deploy
+```
+
+The first run creates `.env` with a fresh app key, registers the demo project (`examples/demo/`), builds the assets, installs and starts both services, adds a "Muster" entry to the app launcher, and prints `Muster is up at http://localhost:18420`.
+
+Then add your own projects (see [Projects](#projects)) and, if you want them, turn on [plugins](#plugins) and [notifications](#notifications-ntfy). Run `bin/deploy` again after changing `.env`.
+
+## Day to day
+
+| Task | Command |
+|---|---|
+| Rebuild and restart after a code or `.env` change | `bin/deploy` |
+| Check every registry file and widget | `php artisan muster:check` |
+| Logs | `journalctl --user -u muster -u muster-scheduler -f`, `storage/logs/` |
+| Stop / start | `systemctl --user stop muster muster-scheduler` / `start` |
+| Preview the digest or alerts | `php artisan muster:digest --dry-run`, `php artisan muster:alerts --dry-run` |
+| Tests | `php artisan test` (fixtures only; never touches Google or ntfy) |
+
+Registry edits (`projects/*.yml`) show up on the next page load, no restart needed.
+
+## Port and access
+
+18420 by default (`MUSTER_PORT`). It's below Linux's ephemeral range (32768-60999), so an outgoing connection can never be handed it, it isn't in `/etc/services`, and it's clear of the usual dev ports (3000, 4321, 5173, 8000, 8080, 8888, 9000).
+
+The server binds to 127.0.0.1 only, and any request whose Host isn't `localhost`, `127.0.0.1` or `::1` gets a 403, which blocks DNS-rebinding pages from reading it through your browser. There's no login: anyone with a shell on the machine can already read the files it shows. Don't expose it on a network.
+
+## Projects
+
+One YAML file per project in `projects/`. The file name is the URL slug, and files starting with `_` are ignored. Your files there are gitignored, so they never end up in a commit.
+
+- `projects/_TEMPLATE.yml.example` lists every field.
+- `examples/projects/` has ready-made files: `demo.yml` (works as is), `job-search.yml` (career-ops and Google), `homelab.yml` (endpoints and Proxmox) and `website.yml` (phases and git).
+
+A relative `path:` resolves from the repo root, and `~` is your home folder. Widget paths resolve from the project's `path:`.
+
+Core widget types, always available:
+
+| Type | Reads | Shows |
+|---|---|---|
+| `checklist` | A markdown file (or a glob of them) with `- [ ]` boxes, or a numbered list with done items in `~~ ~~` | Progress ring, next item, items past their "Target YYYY-MM-DD", done dates. Items can be ticked and reopened |
+| `phases` | A markdown table with `done/total` counts, such as a generated `TRACKER.md` | Per-phase progress, plus other tables from the same file as short lists |
+| `git` | One or more repos | Branch, last commit, uncommitted files, ahead/behind (never fetches) |
+| `recent-files` | A folder | Most recently changed files, markdown ones clickable |
+| `endpoints` | URLs | Up/down and latency, checked in parallel, cached 60 s. Self-signed certificates are accepted |
+
+Markdown files inside a project folder open in the built-in viewer (`/p/<slug>/doc?f=path.md`).
+
+### Letting agents register projects
+
+`AGENTS.md` tells coding agents (Claude Code, Codex and others that read it) how to register a project. To have agents do it everywhere, add a line like this to your global agent instructions (for Claude Code, `~/.claude/CLAUDE.md`):
+
+> When you start a new project for me, or work in one with no file in `~/Muster/projects/`, register it by following "Registering a project" in `~/Muster/AGENTS.md`.
+
+## Ticking items off
+
+On a project page, click an open item's box to mark it done. The date defaults to today (change it for something finished earlier), and an optional note holds a confirmation number or similar. Click a done item's box to reopen it, which removes the date and note.
+
+The change follows the file's own convention and touches only that one line:
+
+| Format | Open | Done |
+|---|---|---|
+| checkbox | `- [ ] **Book a venue.** Agenda...` | `- [x] **Book a venue.** (2026-12-02, conf #A12) Agenda...` (no bold title: the date goes at the end of the line) |
+| strikethrough | `4. **Write the README.** detail` | `4. ~~**Write the README.** detail~~ (done 2026-12-02)` |
+
+Writes are atomic (temp file + rename) and refused if the line changed since the page loaded. Every change is appended to `storage/app/private/task-log.jsonl` with the line before and after, which is the only history for folders that aren't git repos.
+
+Checklist options:
+
+- `editable: false` hides the boxes.
+- `reminder:` adds a line to the confirmation after a tick, such as "tick the matching box in the roadmap too".
+- `file:` can be a glob (`phases/*.md`): one group per file, named from its front matter `id` and `name` or its `# ` heading. Front matter `status: done` or `planned` starts a group folded, and "Next up" comes from the `status: active` file.
+- `after:` runs a command in the project folder after every change, as an argument list with no shell, for example `after: [node, scripts/build-tracker.mjs]` to regenerate a tracker. If it fails, the tick is kept and the message says what broke. A leading `node` uses `NODE_BINARY`.
+
+## Plugins
+
+Plugins are off until you list them in `.env`, comma separated, then run `bin/deploy`:
+
+```bash
+MUSTER_PLUGINS=google,career-ops,proxmox
+```
+
+A project that uses a plugin's widget while the plugin is off shows a clear problem in `php artisan muster:check` and on Settings, instead of failing. Settings shows which plugins are on.
+
+### google: Calendar and Gmail (read-only)
+
+Adds the `calendar` widget (the next N days across your selected calendars, also shown as "Coming up" on the overview) and the `gmail` widget (application, interview and rejection mail from the last 30 days, sorted by subject and sender). Scopes: `calendar.readonly` and `gmail.readonly` ([Calendar scopes](https://developers.google.com/workspace/calendar/api/auth), [Gmail scopes](https://developers.google.com/workspace/gmail/api/auth/scopes)). Muster never sends, deletes or labels mail.
+
+Setup, once, in the Google Cloud console:
+
+1. [Create a project](https://console.cloud.google.com/projectcreate) (or pick an existing one).
+2. Enable the [Gmail API](https://console.cloud.google.com/apis/library/gmail.googleapis.com) and the [Google Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com).
+3. Set up the [OAuth consent screen](https://console.cloud.google.com/auth/overview): user type External, your own address as a test user.
+4. Under [Clients](https://console.cloud.google.com/auth/clients), create an OAuth client of type **Desktop app** and download its JSON. Save it as `storage/app/private/google-client.json`, or point `GOOGLE_CLIENT_FILE` at it.
+5. Under [Audience](https://console.cloud.google.com/auth/audience), publish the app (**In production**). While it's in Testing, [refresh tokens expire after 7 days](https://developers.google.com/identity/protocols/oauth2#expiration). An unverified app is fine for your own account; Google shows a warning screen once.
+6. Open Settings in Muster and click **Connect Google**.
+
+Sign-in uses the [loopback flow for desktop apps](https://developers.google.com/identity/protocols/oauth2/native-app) with PKCE. The token is stored encrypted with `APP_KEY` in `storage/app/private/`. Settings has **Disconnect and revoke**; you can also remove access from your [Google account](https://myaccount.google.com/connections).
+
+### career-ops: job search tracker
+
+For a checkout of [career-ops](https://github.com/santifer/career-ops). Adds the `career-ops` widget, which reads `data/applications.md`, `shortlist.md`, `active-interviews.md` and `status-log.tsv` and shows the status mix, applications per week, interviews in flight, the shortlist and the latest changes. With the google plugin on as well:
+
+- each upcoming interview round is checked against your calendar (45 days ahead), and calendar events for tracked companies that aren't logged in `active-interviews.md` are listed;
+- calendar events that name a company with an open tracker row get a badge;
+- the `gmail` widget with `tracker: .` matches each message to a tracker row and flags rows where the email and the tracker disagree, with a **Mark Rejected / Interview / Applied** button. It asks first, re-checks on the server, then runs career-ops' own `set-status.mjs --row N <State> --source reply-watch --on <email date>`. Muster never edits the tracker file itself.
+
+`NODE_BINARY` in `.env` pins the Node it runs with, since a systemd service doesn't see nvm or fnm.
+
+### proxmox: Proxmox VE host
+
+For a [Proxmox VE](https://www.proxmox.com/en/products/proxmox-virtual-environment/overview) host. Adds the `proxmox` widget: guests (with start-at-boot), CPU and memory, storage use, ZFS health, the age of each guest's newest backup, the host's own systemd timers and failed units.
+
+The host side is `extras/proxmox/muster-status`, a Python script that prints JSON from [`pvesh`](https://pve.proxmox.com/pve-docs/pvesh.1.html), `zpool` and `systemctl`. Muster runs it over SSH with a key whose `authorized_keys` entry [forces that one command](https://man.openbsd.org/sshd.8#AUTHORIZED_KEYS_FILE_FORMAT) with `restrict`, so the key can't open a shell, forward ports or do anything else.
+
+Setup, once (replace `pve.home.arpa` with your host):
+
+```bash
+# 1. Install the script on the host
+scp extras/proxmox/muster-status root@pve.home.arpa:/usr/local/sbin/muster-status
+
+# 2. A key for Muster only, no passphrase (the service runs unattended)
+ssh-keygen -t ed25519 -N '' -C 'muster-status (forced command)' -f ~/.ssh/muster_ed25519
+
+# 3. Allow that key to run muster-status and nothing else
+printf 'restrict,command="/usr/local/sbin/muster-status" %s\n' "$(cat ~/.ssh/muster_ed25519.pub)" \
+  | ssh root@pve.home.arpa 'cat >> /root/.ssh/authorized_keys'
+
+# 4. Accept the host key once, so Muster's strict host key check passes
+ssh -i ~/.ssh/muster_ed25519 -o IdentitiesOnly=yes root@pve.home.arpa >/dev/null
+```
+
+To revoke it, delete that line from `/root/.ssh/authorized_keys` on the host. Widget options: `host`, `user` (default `root`), `key` (default `~/.ssh/muster_ed25519`), `backup_max_days` (default 8), and `host_alerts: true` if the host already pushes its own alert when a timer or unit fails, so you don't get 2.
+
+## Notifications (ntfy)
+
+Optional push alerts and a morning digest through [ntfy](https://ntfy.sh), to the [ntfy phone app](https://docs.ntfy.sh/subscribe/phone/) or a browser. Set `NTFY_TOPIC` in `.env` (and `NTFY_SERVER` if you [run your own](https://docs.ntfy.sh/install/)). Topics on ntfy.sh are readable by anyone who knows the name, so make it long and random. Settings has **Send a test** and **Send today's digest now**.
+
+- **Alerts**, every 5 minutes, only on changes: an endpoint failing 2 checks in a row (`MUSTER_DOWN_AFTER`), Proxmox problems (guest down, backup older than `backup_max_days`, ZFS not ONLINE, storage over 90%), then a "cleared" message when they recover. With the google plugin, new interview or rejection mail, once each. State lives in `storage/app/private/alert-state.json`. `MUSTER_ALERTS=false` turns them off.
+- **Morning digest** at `MUSTER_DIGEST_AT` (default 07:30, in `MUSTER_TIMEZONE`, which defaults to the system time zone): today's calendar, job-search numbers, mail from the last day, overdue checklist items, decisions waiting, service health. Each section appears only when its widget or plugin is in use. An empty value turns it off.
+
+## Adding a widget type
+
+1. A class implementing `App\Muster\Sources\Source` (`type()`, `title()`, `snapshot()`). Throw on failure; the widget shows the message.
+2. Core types go in `app/Muster/Sources/` and `SourceFactory::CORE`. Anything that needs an outside account or service is a plugin: a folder in `app/Plugins/` and an entry in `Plugins::SOURCES`.
+3. A view at `resources/views/sources/<type>.blade.php` that handles `$mode === 'card'` (overview) and `'full'` (project page).
+4. Buttons: implement `Actionable` and call `wire:click="act('name', {...})"`. Re-derive everything from fresh data in `act()`, and trust only an identifier from the browser.
+5. Document it here and in `AGENTS.md`, add a test, then `bin/deploy`.
+
+## License
+
+[MIT](LICENSE)

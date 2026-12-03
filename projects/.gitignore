@@ -1,0 +1,4 @@
+# Your own project files stay local. Shareable examples live in examples/projects/.
+*
+!.gitignore
+!_TEMPLATE.yml.example

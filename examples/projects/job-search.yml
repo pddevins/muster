@@ -1,0 +1,18 @@
+# Needs MUSTER_PLUGINS=career-ops,google in .env.
+# career-ops: https://github.com/santifer/career-ops
+name: Job search
+group: Career
+color: violet
+order: 20
+description: Applications, interviews and the shortlist from a career-ops checkout.
+path: ~/career-ops                 # where you cloned career-ops
+widgets:
+  - type: career-ops               # reads data/applications.md, shortlist.md, active-interviews.md, status-log.tsv
+    card: true
+    wide: true
+    shortlist_rows: 8
+  - type: gmail                    # google plugin: application, interview and rejection mail
+    tracker: .                     # match each message to a tracker row (career-ops plugin)
+  - type: calendar                 # google plugin
+    days: 7
+  - type: git

@@ -1,0 +1,4 @@
+name: Broken
+color: chartreuse
+widgets:
+  - type: nonsense

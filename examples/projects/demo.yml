@@ -1,0 +1,22 @@
+# A demo project that works on a fresh clone: its files are in examples/demo/.
+# Copy this folder's files into projects/ to use them; relative paths resolve from the repo root.
+name: Demo project
+group: Examples
+color: blue
+order: 10
+description: Sample checklists and phases, to show what a project page looks like.
+path: examples/demo
+widgets:
+  - type: checklist
+    title: Next steps
+    file: NEXT-STEPS.md            # a numbered list, done items in ~~ ~~
+    card: true
+    reminder: Tick the matching box in the roadmap too.
+  - type: checklist
+    title: Roadmap
+    file: ROADMAP.md               # "- [ ]" checkboxes, nested ones too
+  - type: checklist
+    title: Phase tasks
+    file: phases/*.md              # one group per file
+  - type: recent-files
+    limit: 6

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Muster
+GenericName=Project dashboard
+Comment=Snapshots of every project on this machine
+Exec=@BROWSER@ --app=http://localhost:@PORT@ --class=Muster
+Icon=@DIR@/public/favicon.svg
+Terminal=false
+Categories=Office;Utility;
+StartupWMClass=Muster

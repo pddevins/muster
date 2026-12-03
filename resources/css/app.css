@@ -1,0 +1,74 @@
+@import 'tailwindcss';
+
+@source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
+@source inline('lg:grid-cols-{1,2,3}');
+
+/* Dark only. Tokens are the dark steps of the dataviz reference palette. */
+@theme {
+    --font-sans: 'Inter', 'Noto Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+
+    --color-page: #0b0b0b;
+    --color-surface: #191919;
+    --color-raised: #222222;
+    --color-ink: #efefef;
+    --color-ink-2: #9c9c9c;
+    --color-ink-3: #6f6f6f;
+    --color-line: #303030;
+    --color-axis: #474747;
+
+    --color-good: #0aac23;
+    --color-good-text: #53c556;
+    --color-warning: #fbb315;
+    --color-serious: #f18a59;
+    --color-critical: #dc3c3d;
+    --color-critical-text: #eb6263;
+
+    --color-s1: #338ced;
+    --color-s2: #e76624;
+    --color-s3: #00a888;
+    --color-s4: #d28e05;
+    --color-s5: #e24d8b;
+    --color-s6: #0aac23;
+    --color-s7: #9887ef;
+    --color-s8: #eb6263;
+}
+
+:root {
+    color-scheme: dark;
+}
+
+[x-cloak] {
+    display: none !important;
+}
+
+mark.search-hit {
+    background: color-mix(in srgb, var(--color-s4) 45%, transparent);
+    color: var(--color-ink);
+    border-radius: 2px;
+}
+
+html,
+body {
+    background: var(--color-page);
+    color: var(--color-ink);
+}
+
+/* Rendered markdown (doc viewer). */
+.prose-dark { line-height: 1.65; color: var(--color-ink); }
+.prose-dark h1 { font-size: 1.6rem; font-weight: 600; margin: 1.2em 0 .6em; }
+.prose-dark h2 { font-size: 1.25rem; font-weight: 600; margin: 1.4em 0 .5em; border-bottom: 1px solid var(--color-line); padding-bottom: .25em; }
+.prose-dark h3 { font-size: 1.05rem; font-weight: 600; margin: 1.2em 0 .4em; }
+.prose-dark p, .prose-dark ul, .prose-dark ol, .prose-dark table, .prose-dark pre, .prose-dark blockquote { margin: .7em 0; }
+.prose-dark ul { list-style: disc; padding-left: 1.4em; }
+.prose-dark ol { list-style: decimal; padding-left: 1.4em; }
+.prose-dark a { color: var(--color-s1); text-decoration: underline; text-underline-offset: 2px; }
+.prose-dark code { font-family: var(--font-mono); font-size: .88em; background: var(--color-raised); padding: .1em .35em; border-radius: 4px; }
+.prose-dark pre { background: var(--color-raised); padding: .9em 1em; border-radius: 8px; overflow-x: auto; }
+.prose-dark pre code { background: none; padding: 0; }
+.prose-dark table { border-collapse: collapse; font-size: .9em; display: block; overflow-x: auto; }
+.prose-dark th, .prose-dark td { border: 1px solid var(--color-line); padding: .35em .6em; text-align: left; vertical-align: top; }
+.prose-dark th { background: var(--color-raised); }
+.prose-dark blockquote { border-left: 3px solid var(--color-axis); padding-left: 1em; color: var(--color-ink-2); }
+.prose-dark hr { border-color: var(--color-line); margin: 1.5em 0; }

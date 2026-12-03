@@ -1,0 +1,24 @@
+# Copy to <slug>.yml (the file name is the URL slug). Files starting with "_" are ignored.
+name: My project                 # required
+group: Work                      # sidebar section
+color: blue                      # blue orange aqua yellow magenta green violet red
+order: 50                        # lower sorts first; ties sort by name
+status: active                   # active | paused | archived (archived is hidden)
+description: One line on what this is.
+path: ~/Somewhere/my-project     # widget paths resolve relative to this
+links:
+  - { label: Live site, url: "https://example.com" }
+widgets:
+  # The first widget (or every widget with `card: true`) shows on the overview card.
+  - type: checklist
+    file: TODO.md                # "- [ ]" checkboxes, or a numbered list with done items in ~~ ~~
+  - type: git                    # repos: [".", "../other"] for more than one
+  - type: recent-files
+    limit: 6
+  - type: endpoints
+    endpoints:
+      - { name: App, url: "http://localhost:8000" }
+  - type: phases                 # a markdown table with "done/total" task counts
+    file: TRACKER.md
+    heading: Phases
+    wide: true                   # span both columns on the project page

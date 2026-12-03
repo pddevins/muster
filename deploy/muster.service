@@ -1,0 +1,16 @@
+# Template: bin/deploy fills in @DIR@, @PHP@ and @PORT@ and installs it as a systemd user unit.
+[Unit]
+Description=Muster project dashboard (http://localhost:@PORT@)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=@DIR@
+Environment=PHP_CLI_SERVER_WORKERS=6
+ExecStart=@PHP@ artisan serve --host=127.0.0.1 --port=@PORT@ --no-reload
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""Read-only status of this Proxmox host as JSON, for the Muster project dashboard.
+
+Installed as /usr/local/sbin/muster-status and run ONLY through a forced
+command in root's authorized_keys (restrict,command="..."), so Muster's
+SSH key can do nothing else. Setup: README.md, "Proxmox".
+"""
+import glob
+import json
+import os
+import re
+import socket
+import subprocess
+import time
+
+
+def run(*cmd, timeout=20):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout).stdout
+    except Exception:
+        return ""
+
+
+def pvesh(path):
+    try:
+        return json.loads(run("pvesh", "get", path, "--output-format", "json") or "null")
+    except ValueError:
+        return None
+
+
+def onboot():
+    """vmid -> True when the guest is set to start at boot."""
+    out = {}
+    for conf in glob.glob("/etc/pve/qemu-server/*.conf") + glob.glob("/etc/pve/lxc/*.conf"):
+        vmid = int(os.path.basename(conf).split(".")[0])
+        with open(conf) as f:
+            head = f.read().split("\n[", 1)[0]  # ignore snapshot sections
+        out[vmid] = bool(re.search(r"^onboot:\s*1", head, re.M))
+    return out
+
+
+def backups():
+    """vmid -> newest vzdump archive (epoch, bytes) across dump folders."""
+    newest = {}
+    pat = re.compile(r"vzdump-(?:qemu|lxc)-(\d+)-(\d{4})_(\d\d)_(\d\d)-(\d\d)_(\d\d)_(\d\d)\.(?:vma|tar)")
+    for path in glob.glob("/mnt/*/dump/vzdump-*") + glob.glob("/var/lib/vz/dump/vzdump-*"):
+        m = pat.search(os.path.basename(path))
+        if not m or path.endswith((".log", ".notes")):
+            continue
+        vmid = int(m.group(1))
+        ts = time.mktime(time.strptime("-".join(m.groups()[1:]), "%Y-%m-%d-%H-%M-%S"))
+        if vmid not in newest or ts > newest[vmid]["time"]:
+            newest[vmid] = {"time": int(ts), "bytes": os.path.getsize(path)}
+    return newest
+
+
+def usec(value):
+    """A systemd timestamp as epoch seconds: '@1733130000', or 'Thu 2026-12-03 02:30:00 EST'
+    (timer properties ignore --timestamp=unix), read as host-local time."""
+    value = value or ""
+    m = re.match(r"@(\d+)", value)
+    if m:
+        return int(m.group(1))
+    m = re.search(r"(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)", value)
+    return int(time.mktime(time.strptime(m.group(1), "%Y-%m-%d %H:%M:%S"))) if m else None
+
+
+def timers():
+    """Locally installed timers (/etc/systemd/system) and how their last run went."""
+    out = []
+    for path in sorted(glob.glob("/etc/systemd/system/*.timer")):
+        timer = os.path.basename(path)
+        service = timer[:-6] + ".service"
+        props = {}
+        raw = run("systemctl", "show", timer, service, "--timestamp=unix",
+                  "-p", "Id,UnitFileState,LastTriggerUSec,NextElapseUSecRealtime,Result,ActiveState,ExecMainStatus,ExecMainExitTimestamp")
+        for block in raw.strip().split("\n\n"):
+            kv = dict(line.split("=", 1) for line in block.splitlines() if "=" in line)
+            props[kv.get("Id")] = kv
+        t, s = props.get(timer, {}), props.get(service, {})
+        out.append({
+            "name": timer[:-6],
+            "enabled": t.get("UnitFileState") == "enabled",
+            "last": usec(t.get("LastTriggerUSec")),
+            "next": usec(t.get("NextElapseUSecRealtime")),
+            "running": s.get("ActiveState") == "activating",
+            "result": s.get("Result"),
+            "exit": int(s["ExecMainStatus"]) if s.get("ExecMainStatus", "").isdigit() else None,
+            "finished": usec(s.get("ExecMainExitTimestamp")),
+        })
+    return out
+
+
+def zfs():
+    pools = []
+    for line in run("zpool", "list", "-Hp", "-o", "name,health,size,alloc,frag,cap").splitlines():
+        name, health, size, alloc, frag, cap = line.split("\t")
+        pools.append({"name": name, "health": health, "size": int(size), "alloc": int(alloc),
+                      "frag": int(frag.rstrip("%") or 0) if frag != "-" else None, "cap": int(cap.rstrip("%") or 0)})
+    return {"pools": pools, "summary": run("zpool", "status", "-x").strip()}
+
+
+def main():
+    node = socket.gethostname()
+    resources = pvesh("/cluster/resources") or []
+    status = pvesh(f"/nodes/{node}/status") or {}
+    boot = onboot()
+    guests = [
+        {"vmid": r["vmid"], "name": r.get("name"), "type": "vm" if r["type"] == "qemu" else "ct",
+         "status": r.get("status"), "cpu": r.get("cpu"), "maxcpu": r.get("maxcpu"),
+         "mem": r.get("mem"), "maxmem": r.get("maxmem"), "uptime": r.get("uptime"),
+         "onboot": boot.get(r["vmid"], False)}
+        for r in resources if r.get("type") in ("qemu", "lxc") and not r.get("template")
+    ]
+    storage = [
+        {"name": r["storage"], "type": r.get("plugintype"), "used": r.get("disk"), "total": r.get("maxdisk"),
+         "active": r.get("status") == "available", "content": r.get("content")}
+        for r in resources if r.get("type") == "storage"
+    ]
+    failed = [l.split()[0] for l in run("systemctl", "--failed", "--plain", "--no-legend").splitlines() if l.strip()]
+    print(json.dumps({
+        "node": node,
+        "time": int(time.time()),
+        "version": run("pveversion").strip(),
+        "uptime": status.get("uptime"),
+        "cpu": status.get("cpu"),
+        "cpus": (status.get("cpuinfo") or {}).get("cpus"),
+        "loadavg": status.get("loadavg"),
+        "mem": (status.get("memory") or {}).get("used"),
+        "maxmem": (status.get("memory") or {}).get("total"),
+        "guests": sorted(guests, key=lambda g: g["vmid"]),
+        "storage": sorted(storage, key=lambda s: s["name"]),
+        "zfs": zfs(),
+        "backups": backups(),
+        "timers": timers(),
+        "failed_units": failed,
+    }))
+
+
+if __name__ == "__main__":
+    main()

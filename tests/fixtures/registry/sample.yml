@@ -1,0 +1,8 @@
+name: Sample
+group: Tests
+color: green
+path: tests/fixtures/proj
+widgets:
+  - type: career-ops
+  - type: checklist
+    file: NEXT.md

@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Install or update Muster: build, cache, (re)install the systemd user
+# services and the app-launcher entry, restart, and check. Safe to run any time.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+DIR=$PWD
+
+# First run: an .env with a fresh key, and the demo project so the page isn't empty.
+if [ ! -f .env ]; then
+    cp .env.example .env
+    FIRST_RUN=1
+fi
+composer install --no-interaction --quiet
+[ -n "${FIRST_RUN:-}" ] && php artisan key:generate --force --quiet
+if ! ls projects/*.y*ml >/dev/null 2>&1; then
+    cp examples/projects/demo.yml projects/demo.yml
+    echo "No projects yet, so the demo project is registered. See examples/projects/ for more."
+fi
+[ -f database/database.sqlite ] || touch database/database.sqlite
+
+npm ci --no-audit --no-fund --silent
+npm run build --silent
+php artisan migrate --force --quiet
+# Config is not cached: a cached config would also be loaded by `php artisan test`,
+# pointing tests at the live cache. Routes, views and events are safe to cache.
+php artisan config:clear --quiet
+php artisan route:cache --quiet
+php artisan view:cache --quiet
+php artisan event:cache --quiet
+
+PORT=$(sed -n 's/^MUSTER_PORT=//p' .env | tr -d '"' | tail -1)
+PORT=${PORT:-18420}
+PHP=$(command -v php)
+BROWSER=xdg-open
+for b in chromium-browser chromium google-chrome brave-browser microsoft-edge; do
+    if command -v "$b" >/dev/null; then BROWSER=$b; break; fi
+done
+render() { sed -e "s|@DIR@|$DIR|g" -e "s|@PHP@|$PHP|g" -e "s|@PORT@|$PORT|g" -e "s|@BROWSER@|$BROWSER|g" "$1"; }
+
+# systemd user services, started at boot (linger) and restarted on failure.
+UNITS=~/.config/systemd/user
+mkdir -p "$UNITS" ~/.local/share/applications
+for unit in muster.service muster-scheduler.service; do
+    rm -f "$UNITS/$unit"
+    render "deploy/$unit" > "$UNITS/$unit"
+done
+render deploy/muster.desktop > ~/.local/share/applications/muster.desktop
+[ "$BROWSER" = xdg-open ] && echo "No Chromium-family browser found: the launcher opens a normal browser tab."
+
+systemctl --user daemon-reload
+systemctl --user enable muster.service muster-scheduler.service >/dev/null 2>&1
+systemctl --user restart muster.service muster-scheduler.service
+loginctl show-user "$USER" -p Linger | grep -q yes || loginctl enable-linger "$USER" \
+    || echo "Could not enable linger; Muster will start at login instead of at boot."
+
+for _ in 1 2 3 4 5; do curl -fsS -o /dev/null "http://127.0.0.1:$PORT/up" 2>/dev/null && break; sleep 1; done
+curl -fsS -o /dev/null "http://127.0.0.1:$PORT/up" && echo "Muster is up at http://localhost:$PORT"
+php artisan muster:check || true

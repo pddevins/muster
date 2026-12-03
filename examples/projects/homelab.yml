@@ -1,0 +1,24 @@
+# Home server health. The endpoints widget is core; the proxmox widget needs
+# MUSTER_PLUGINS=proxmox and the host setup in README.md, "Proxmox".
+# *.home.arpa is the name space reserved for home networks (RFC 8375): use your own hosts.
+name: Home server
+group: Infrastructure
+color: aqua
+order: 30
+description: Services on the home server and the Proxmox host under them.
+path: ~/homelab
+widgets:
+  - type: endpoints
+    card: true
+    endpoints:
+      - { name: Proxmox, url: "https://pve.home.arpa:8006" }   # self-signed certs are accepted
+      - { name: Files, url: "http://files.home.arpa" }
+      - { name: Media, url: "http://media.home.arpa:8096" }
+  - type: proxmox
+    host: pve.home.arpa
+    user: root
+    key: ~/.ssh/muster_ed25519
+    backup_max_days: 8
+    host_alerts: false             # true if the host already pushes its own alert when a timer or unit fails
+    wide: true
+  - type: recent-files
