@@ -88,13 +88,57 @@ class MusterTest extends TestCase
         $this->assertSame('Third thing', $d['sections'][1]['items'][1]['title']);
     }
 
+    public function test_docs_lists_markdown_by_folder_in_name_order(): void
+    {
+        $p = $this->project('sample');
+        $r = app(SourceFactory::class)->run($p, ['type' => 'docs', 'exclude' => ['data']]);
+
+        $this->assertNull($r['error']);
+        $d = $r['data'];
+        // Agent files are counted apart; an agent-only folder (.claude) comes last.
+        $this->assertSame([5, 3], [$d['count'], $d['hidden']]);
+        $this->assertSame(['', 'notes', '.claude'], array_column($d['groups'], 'folder'));
+        $this->assertSame([false, false, true], array_column($d['groups'], 'agent'));
+        $this->assertSame(['AGENTS.md', 'CHECK.md', 'NEXT.md'], array_column($d['groups'][0]['files'], 'path'));
+        $this->assertSame([true, false, false], array_column($d['groups'][0]['files'], 'agent'));
+        $this->assertSame('agents/helper.md', $d['groups'][2]['files'][0]['path']);
+        // Natural order, and files in the folder itself before its subfolders.
+        $notes = $d['groups'][1]['files'];
+        $this->assertSame(['2-beta.md', '10-gamma.md', 'CLAUDE.md', 'sub/deep.md'], array_column($notes, 'path'));
+        $this->assertSame(['Beta plan', null, 'Notes for agents', 'Deep note'], array_column($notes, 'title'));
+        $this->assertSame('notes/sub/deep.md', $notes[3]['link']);
+        $this->assertNotSame('notes/CLAUDE.md', $d['newest']['link'] ?? null);
+
+        // A widget pointed at a subfolder still links from the project root.
+        $sub = app(SourceFactory::class)->run($p, ['type' => 'docs', 'path' => 'notes'])['data'];
+        $this->assertSame('notes/2-beta.md', $sub['groups'][0]['files'][0]['link']);
+
+        $card = view('sources.docs', ['data' => $d, 'options' => [], 'project' => $p, 'mode' => 'card'])->render();
+        $this->assertStringContainsString('5 docs in 1 folder', $card);
+        $full = view('sources.docs', ['data' => $d, 'options' => [], 'project' => $p, 'mode' => 'full'])->render();
+        $this->assertStringContainsString('Beta plan', $full);
+        $this->assertSame(4, substr_count($full, 'agent-item'), 'AGENTS.md, notes/CLAUDE.md, the .claude folder and its file');
+        $this->assertStringContainsString('Show all', view('sources.docs-header', ['data' => $d, 'options' => [], 'project' => $p])->render());
+    }
+
+    public function test_doc_viewer_links_to_other_docs_in_the_folder(): void
+    {
+        $this->get('/p/sample/doc?f=notes/2-beta.md')->assertOk()
+            ->assertSee('Beta plan')
+            ->assertSee('10-gamma.md')
+            ->assertSee('Next →', false)
+            ->assertDontSee('← Prev', false)
+            ->assertDontSee('deep.md');
+        $this->get('/p/sample/doc?f=notes/sub/deep.md')->assertOk()->assertDontSee('Next →', false);
+    }
+
     public function test_plugins_are_off_until_listed(): void
     {
         config(['muster.plugins' => []]);
         $this->app->forgetInstance(SourceFactory::class);
         $this->app->forgetInstance(ProjectRegistry::class);
 
-        $this->assertSame(['checklist', 'phases', 'git', 'endpoints', 'recent-files'], app(SourceFactory::class)->types());
+        $this->assertSame(['checklist', 'phases', 'git', 'endpoints', 'recent-files', 'docs'], app(SourceFactory::class)->types());
         $problems = app(ProjectRegistry::class)->find('sample')->problems;
         $this->assertContains('Widget #0 (`career-ops`) needs the career-ops plugin: add it to MUSTER_PLUGINS in .env.', $problems);
 

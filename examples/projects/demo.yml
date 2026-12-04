@@ -4,7 +4,7 @@ name: Demo project
 group: Examples
 color: blue
 order: 10
-description: Sample checklists and phases, to show what a project page looks like.
+description: Sample checklists, phases and docs, to show what a project page looks like.
 path: examples/demo
 widgets:
   - type: checklist
@@ -18,5 +18,7 @@ widgets:
   - type: checklist
     title: Phase tasks
     file: phases/*.md              # one group per file
+  - type: docs
+    wide: true
   - type: recent-files
     limit: 6

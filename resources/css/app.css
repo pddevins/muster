@@ -72,3 +72,8 @@ body {
 .prose-dark th { background: var(--color-raised); }
 .prose-dark blockquote { border-left: 3px solid var(--color-axis); padding-left: 1em; color: var(--color-ink-2); }
 .prose-dark hr { border-color: var(--color-line); margin: 1.5em 0; }
+
+/* Docs widget: agent instruction files stay hidden until the header's "Show all". */
+.hide-agent .agent-item { display: none; }
+.hide-agent .count-all,
+.fold-body:not(.hide-agent) .count-visible { display: none; }

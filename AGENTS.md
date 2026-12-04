@@ -14,6 +14,7 @@ When you start a new project for the user, or work in one that has no file in `~
    - a service it runs: `endpoints`
    - a Proxmox host: `proxmox` (needs the proxmox plugin and the host setup in `README.md`, "Proxmox")
    - a career-ops checkout: `career-ops`, plus `gmail` and `calendar` if the google plugin is on
+   - a folder of markdown docs (plans, notes, specs): `docs` with `wide: true`, and `exclude:` for code folders
    - otherwise: `recent-files`
 3. Run `php artisan muster:check <slug>` from `~/Muster` and fix anything it reports. If a widget needs a plugin that's off, tell the user rather than editing `.env` yourself.
 4. Tell the user in one line that the project is on Muster.

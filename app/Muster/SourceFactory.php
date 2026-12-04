@@ -16,6 +16,7 @@ class SourceFactory
         Sources\GitSource::class,
         Sources\EndpointsSource::class,
         Sources\RecentFilesSource::class,
+        Sources\DocsSource::class,
     ];
 
     /** @var array<string, class-string<Sources\Source>> */

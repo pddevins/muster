@@ -9,6 +9,7 @@
          x-data="{
              collapsed: true,
              overflows: false,
+             showAll: false,
              foldRem: 24,
              foldPx() { return this.foldRem * parseFloat(getComputedStyle(document.documentElement).fontSize) },
              inner() { return this.$root.querySelector('[data-fold-inner]') },
@@ -25,6 +26,10 @@
         <div class="mb-3 flex items-center gap-3">
             <h3 class="text-xs uppercase tracking-wider text-ink-2">{{ $w['title'] }}</h3>
             <div class="ml-auto flex items-center gap-4">
+                {{-- A type can add its own header actions in sources/<type>-header.blade.php. --}}
+                @if (! $w['error'])
+                    @includeIf('sources.'.$w['type'].'-header', ['data' => $w['data'], 'options' => $w['options'], 'project' => $project])
+                @endif
                 <button type="button" x-show="overflows && ! collapsed" x-cloak wire:ignore.self x-on:click="collapse()"
                         class="text-xs text-ink-2 underline hover:text-ink">Collapse ▴</button>
             </div>
@@ -45,7 +50,8 @@
         <div class="relative">
             {{-- Clipped server-side too, so a long widget never flashes open before Alpine runs.
                  Focus landing inside (a click or Tab into a clipped item) expands it. --}}
-            <div wire:ignore.self style="max-height: 24rem; overflow: hidden"
+            {{-- hide-agent hides .agent-item rows until a header action sets showAll (see app.css). --}}
+            <div wire:ignore.self class="fold-body hide-agent" x-bind:class="{ 'hide-agent': ! showAll }" style="max-height: 24rem; overflow: hidden"
                  x-bind:style="collapsed && overflows ? 'max-height: ' + foldPx() + 'px; overflow: hidden' : ''"
                  x-on:focusin="if (collapsed && overflows) expand()">
                 <div data-fold-inner class="flow-root">

@@ -6,6 +6,24 @@
         <span>/</span><span class="font-mono text-xs text-ink">{{ $relative }}</span>
         <span class="ml-auto text-xs">changed {{ \Carbon\Carbon::createFromTimestamp($modified)->diffForHumans() }}</span>
     </div>
+    @if ($siblings)
+        @php $at = collect($siblings)->search(fn ($s) => $s['current']); @endphp
+        <nav aria-label="Other docs in this folder" class="mb-3 flex flex-wrap items-center gap-1.5 text-xs">
+            @if ($at > 0)
+                <a href="{{ route('doc', ['slug' => $project->slug, 'f' => $siblings[$at - 1]['f']]) }}" class="rounded-md border border-line px-2 py-1 text-ink-2 hover:text-ink" aria-label="Previous: {{ $siblings[$at - 1]['name'] }}">← Prev</a>
+            @endif
+            @foreach ($siblings as $s)
+                @if ($s['current'])
+                    <span aria-current="page" class="rounded-md border border-ink-2 bg-surface px-2 py-1 font-mono text-ink">{{ $s['name'] }}</span>
+                @else
+                    <a href="{{ route('doc', ['slug' => $project->slug, 'f' => $s['f']]) }}" class="rounded-md border border-line px-2 py-1 font-mono text-ink-2 hover:text-ink">{{ $s['name'] }}</a>
+                @endif
+            @endforeach
+            @if ($at !== false && $at < count($siblings) - 1)
+                <a href="{{ route('doc', ['slug' => $project->slug, 'f' => $siblings[$at + 1]['f']]) }}" class="rounded-md border border-line px-2 py-1 text-ink-2 hover:text-ink" aria-label="Next: {{ $siblings[$at + 1]['name'] }}">Next →</a>
+            @endif
+        </nav>
+    @endif
     <article id="doc" class="prose-dark max-w-4xl rounded-xl bg-surface border border-line px-6 py-4">{!! $html !!}</article>
 
     @if (request('q'))

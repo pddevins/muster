@@ -1,6 +1,6 @@
 # Muster
 
-Muster is a dark-mode dashboard for every project on your machine. Each project gets a live snapshot read straight from the files it already keeps (checklists, phase files, tracker tables, git repos, service URLs), and you can tick tasks off from the page, with the date written back into the file.
+Muster is a dark-mode dashboard for every project on your machine. Each project gets a live snapshot read straight from the files it already keeps (checklists, phase files, tracker tables, folders of docs, git repos, service URLs), and you can tick tasks off from the page, with the date written back into the file.
 
 It runs on `localhost` as a systemd user service that starts at boot, and opens as its own window from the app launcher. A second service runs the scheduler for optional push alerts and a morning digest. Optional plugins add Google Calendar, read-only Gmail, a [career-ops](https://github.com/santifer/career-ops) job tracker and a Proxmox host.
 
@@ -64,11 +64,12 @@ Core widget types, always available:
 | `phases` | A markdown table with `done/total` counts, such as a generated `TRACKER.md` | Per-phase progress, plus other tables from the same file as short lists |
 | `git` | One or more repos | Branch, last commit, uncommitted files, ahead/behind (never fetches) |
 | `recent-files` | A folder | Most recently changed files, markdown ones clickable |
+| `docs` | A folder (`exclude:` and `depth:` optional) | Every markdown file, grouped by top-level folder in name order, with each file's first `#` heading. Agent instruction files (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `SKILL.md`, ...) and agent-only folders (`.claude/`, `.cursor/`, ...) stay hidden until **Show all** in the widget's header. Card: doc count and the last-changed doc, agent files left out. Add `wide: true` for the full project-page width. Not used by alerts or the digest |
 | `endpoints` | URLs | Up/down and latency, checked in parallel, cached 60 s. Self-signed certificates are accepted |
 
 On a project page, any widget taller than 24rem starts collapsed at that height, fading out behind an **Expand** link; expanded, it shows **Collapse** at the top right and at the bottom. Every type gets this from the widget frame (`resources/views/livewire/widget.blade.php`), and the choice lasts until the page is reloaded.
 
-Markdown files inside a project folder open in the built-in viewer (`/p/<slug>/doc?f=path.md`).
+Markdown files inside a project folder open in the built-in viewer (`/p/<slug>/doc?f=path.md`), which links to the other markdown files in the same folder, with Prev and Next.
 
 ### Letting agents register projects
 
@@ -169,8 +170,9 @@ Optional push alerts and a morning digest through [ntfy](https://ntfy.sh), to th
 2. Core types go in `app/Muster/Sources/` and `SourceFactory::CORE`. Anything that needs an outside account or service is a plugin: a folder in `app/Plugins/` and an entry in `Plugins::SOURCES`.
 3. A view at `resources/views/sources/<type>.blade.php` that handles `$mode === 'card'` (overview) and `'full'` (project page).
 4. Buttons: implement `Actionable` and call `wire:click="act('name', {...})"`. Re-derive everything from fresh data in `act()`, and trust only an identifier from the browser.
-5. Client-side state (Alpine) survives the poll only on elements marked `wire:ignore.self` (or `wire:ignore`), as in the widget frame's collapse.
-6. Document it here and in `AGENTS.md`, add a test, then `bin/deploy`.
+5. Header actions (top right, beside **Collapse**): an optional `resources/views/sources/<type>-header.blade.php`, given `$data`, `$options` and `$project`. The docs widget's **Show all** is one.
+6. Client-side state (Alpine) survives the poll only on elements marked `wire:ignore.self` (or `wire:ignore`), as in the widget frame's collapse.
+7. Document it here and in `AGENTS.md`, add a test, then `bin/deploy`.
 
 ## License
 
