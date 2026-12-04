@@ -31,6 +31,12 @@ class Widget extends Component
     /** Result of the last button press: ['ok' => bool, 'message' => string]. */
     public ?array $flash = null;
 
+    /**
+     * This viewer's view state for sources that have one (the triage widget's search,
+     * filter and sort). Untrusted: each source normalizes it before use.
+     */
+    public array $ui = [];
+
     public function placeholder()
     {
         return view('livewire.widget-placeholder', ['mode' => $this->mode]);
@@ -53,7 +59,9 @@ class Widget extends Component
 
         try {
             $options = app(SourceFactory::class)->options($project, $widget);
-            $this->flash = ['ok' => true, 'message' => $source->act($project, $options, $action, $payload)];
+            // An action that returns '' is quiet: its widget shows the change itself.
+            $message = $source->act($project, $options, $action, $payload);
+            $this->flash = $message === '' ? null : ['ok' => true, 'message' => $message];
             $this->dispatch('project-data-changed');
         } catch (Throwable $e) {
             $this->flash = ['ok' => false, 'message' => $e->getMessage()];

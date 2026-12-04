@@ -1,6 +1,6 @@
 # Muster
 
-Muster is a dark-mode dashboard for every project on your machine. Each project gets a live snapshot read straight from the files it already keeps (checklists, phase files, tracker tables, folders of docs, git repos, service URLs), and you can tick tasks off from the page, with the date written back into the file.
+Muster is a dark-mode dashboard for every project on your machine. Each project gets a live snapshot read straight from the files it already keeps (checklists, phase files, tracker tables, folders of docs, spreadsheets, git repos, service URLs). You can tick tasks off from the page, with the date written back into the file, and triage a spreadsheet row by row.
 
 It runs on `localhost` as a systemd user service that starts at boot, and opens as its own window from the app launcher. A second service runs the scheduler for optional push alerts and a morning digest. Optional plugins add Google Calendar, read-only Gmail, a [career-ops](https://github.com/santifer/career-ops) job tracker and a Proxmox host.
 
@@ -13,6 +13,7 @@ It runs on `localhost` as a systemd user service that starts at boot, and opens 
 - Node 22 or newer (builds the assets; also runs project CLIs from the `after:` option and the career-ops plugin)
 - [ripgrep](https://github.com/BurntSushi/ripgrep) (`rg`) for search
 - Optional: a Chromium-family browser for the app window. Without one the launcher opens a normal tab
+- Optional: LibreOffice (`soffice`), only for importing `.xlsx`, `.xls` or `.ods` files with `muster:import-table`
 
 Built with [Laravel](https://laravel.com/docs) 13, [Livewire](https://livewire.laravel.com) 4 and Tailwind 4. SQLite holds sessions and cache only; everything shown is read live from your files.
 
@@ -36,6 +37,7 @@ Then add your own projects (see [Projects](#projects)) and, if you want them, tu
 | Check every registry file and widget | `php artisan muster:check` |
 | Logs | `journalctl --user -u muster -u muster-scheduler -f`, `storage/logs/` |
 | Stop / start | `systemctl --user stop muster muster-scheduler` / `start` |
+| Bring a spreadsheet into a project for triage | `php artisan muster:import-table <file> <slug> [path/in/project.csv]` (CSV and TSV copied; `.xlsx`, `.xls`, `.ods` converted with LibreOffice, first sheet). Prints a `triage` widget to paste |
 | Preview the digest or alerts | `php artisan muster:digest --dry-run`, `php artisan muster:alerts --dry-run` |
 | Tests | `php artisan test` (fixtures only; never touches Google or ntfy) |
 
@@ -65,6 +67,7 @@ Core widget types, always available:
 | `git` | One or more repos | Branch, last commit, uncommitted files, ahead/behind (never fetches) |
 | `recent-files` | A folder | Most recently changed files, markdown ones clickable |
 | `docs` | A folder (`exclude:` and `depth:` optional) | Every markdown file, grouped by top-level folder in name order, with each file's first `#` heading. Agent instruction files (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `SKILL.md`, ...) and agent-only folders (`.claude/`, `.cursor/`, ...) stay hidden until **Show all** in the widget's header. Card: doc count and the last-changed doc, agent files left out. Add `wide: true` for the full project-page width. Not used by alerts or the digest |
+| `triage` | A `.csv` or `.tsv` (`file:`) | Sort through a list of anything: search, sortable columns (numbers and dates sort as such), filters, and per-row flags **important / possibility / unlikely / discard** (click again to clear). The file is never written; flags go in `<file>.triage.json` beside it, keyed by `key:`, so a re-exported list keeps them. Roles are guessed and can be set: `key` (unique per row), `columns` (table, max 6 guessed), `detail` (long text under the first column), `badge`. `editable: false` makes it read-only. Card: triage progress. Not used by alerts or the digest |
 | `endpoints` | URLs | Up/down and latency, checked in parallel, cached 60 s. Self-signed certificates are accepted |
 
 On a project page, any widget taller than 24rem starts collapsed at that height, fading out behind an **Expand** link; expanded, it shows **Collapse** at the top right and at the bottom. Every type gets this from the widget frame (`resources/views/livewire/widget.blade.php`), and the choice lasts until the page is reloaded.
@@ -169,10 +172,11 @@ Optional push alerts and a morning digest through [ntfy](https://ntfy.sh), to th
 1. A class implementing `App\Muster\Sources\Source` (`type()`, `title()`, `snapshot()`). Throw on failure; the widget shows the message.
 2. Core types go in `app/Muster/Sources/` and `SourceFactory::CORE`. Anything that needs an outside account or service is a plugin: a folder in `app/Plugins/` and an entry in `Plugins::SOURCES`.
 3. A view at `resources/views/sources/<type>.blade.php` that handles `$mode === 'card'` (overview) and `'full'` (project page).
-4. Buttons: implement `Actionable` and call `wire:click="act('name', {...})"`. Re-derive everything from fresh data in `act()`, and trust only an identifier from the browser.
+4. Buttons: implement `Actionable` and call `wire:click="act('name', {...})"`. Re-derive everything from fresh data in `act()`, and trust only an identifier from the browser. Return a one-line confirmation for the widget's banner, or `''` when the widget shows the change itself (the triage flags do).
 5. Header actions (top right, beside **Collapse**): an optional `resources/views/sources/<type>-header.blade.php`, given `$data`, `$options` and `$project`. The docs widget's **Show all** is one.
-6. Client-side state (Alpine) survives the poll only on elements marked `wire:ignore.self` (or `wire:ignore`), as in the widget frame's collapse.
-7. Document it here and in `AGENTS.md`, add a test, then `bin/deploy`.
+6. View state for one viewer (search, filter, sort): read `$ui` in the view and set it with `wire:model="ui.q"` or `$set('ui', ...)`. It lives on the Livewire widget, so the 60 s poll keeps it; normalize it before use, since the browser sends it.
+7. Client-side state (Alpine) survives the poll only on elements marked `wire:ignore.self` (or `wire:ignore`), as in the widget frame's collapse.
+8. Document it here and in `AGENTS.md`, add a test, then `bin/deploy`.
 
 ## License
 

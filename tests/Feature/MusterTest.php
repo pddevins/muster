@@ -138,7 +138,7 @@ class MusterTest extends TestCase
         $this->app->forgetInstance(SourceFactory::class);
         $this->app->forgetInstance(ProjectRegistry::class);
 
-        $this->assertSame(['checklist', 'phases', 'git', 'endpoints', 'recent-files', 'docs'], app(SourceFactory::class)->types());
+        $this->assertSame(['checklist', 'phases', 'git', 'endpoints', 'recent-files', 'docs', 'triage'], app(SourceFactory::class)->types());
         $problems = app(ProjectRegistry::class)->find('sample')->problems;
         $this->assertContains('Widget #0 (`career-ops`) needs the career-ops plugin: add it to MUSTER_PLUGINS in .env.', $problems);
 

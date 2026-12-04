@@ -1,0 +1,5 @@
+﻿Name,Stage,Value,Next contact,Notes,Owner
+Acme,Lead,"$12,000",2026-12-09,"Met at the regional meetup; wants a review of their billing platform before renewal",Pat
+Beta Co,Won,$3k,2026-12-01,"Small follow-on job for the integration they bought last year, low effort",Pat
+gamma labs,Lead,250000,,"Large platform rewrite under discussion with the board, timing unclear",Pat
+Delta,Lost,$900,2026-12-20,"Went with an offshore agency on price after two rounds of quotes",Pat

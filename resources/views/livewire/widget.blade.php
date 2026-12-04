@@ -55,7 +55,7 @@
                  x-bind:style="collapsed && overflows ? 'max-height: ' + foldPx() + 'px; overflow: hidden' : ''"
                  x-on:focusin="if (collapsed && overflows) expand()">
                 <div data-fold-inner class="flow-root">
-                    @include('sources.'.$w['type'], ['data' => $w['data'], 'options' => $w['options'], 'project' => $project, 'mode' => $mode])
+                    @include('sources.'.$w['type'], ['data' => $w['data'], 'options' => $w['options'], 'project' => $project, 'mode' => $mode, 'ui' => $ui])
                 </div>
             </div>
             <div x-show="collapsed && overflows" x-cloak wire:ignore.self
@@ -70,7 +70,7 @@
         </div>
     @else
         <div class="p-4">
-            @include('sources.'.$w['type'], ['data' => $w['data'], 'options' => $w['options'], 'project' => $project, 'mode' => $mode])
+            @include('sources.'.$w['type'], ['data' => $w['data'], 'options' => $w['options'], 'project' => $project, 'mode' => $mode, 'ui' => $ui])
         </div>
     @endif
 </div>

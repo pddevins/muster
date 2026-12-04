@@ -17,6 +17,7 @@ class SourceFactory
         Sources\EndpointsSource::class,
         Sources\RecentFilesSource::class,
         Sources\DocsSource::class,
+        Sources\TriageSource::class,
     ];
 
     /** @var array<string, class-string<Sources\Source>> */

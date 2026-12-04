@@ -12,7 +12,7 @@ use App\Muster\Project;
 interface Actionable
 {
     /**
-     * @return string a one-line confirmation for the widget
+     * @return string a one-line confirmation for the widget, or '' for none (the widget shows the change itself)
      *
      * @throws \RuntimeException with a message the widget shows as an error
      */

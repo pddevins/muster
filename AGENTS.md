@@ -15,15 +15,31 @@ When you start a new project for the user, or work in one that has no file in `~
    - a Proxmox host: `proxmox` (needs the proxmox plugin and the host setup in `README.md`, "Proxmox")
    - a career-ops checkout: `career-ops`, plus `gmail` and `calendar` if the google plugin is on
    - a folder of markdown docs (plans, notes, specs): `docs` with `wide: true`, and `exclude:` for code folders
+   - a spreadsheet or CSV of records to sort through (leads, candidates, bugs, events): `triage` with `wide: true`. See "Triage lists" below
    - otherwise: `recent-files`
 3. Run `php artisan muster:check <slug>` from `~/Muster` and fix anything it reports. If a widget needs a plugin that's off, tell the user rather than editing `.env` yourself.
 4. Tell the user in one line that the project is on Muster.
 
 Keep the file current: if the project moves, is paused or finished, update `path` or set `status: paused` / `archived`. Never delete another project's file.
 
+## Triage lists
+
+The `triage` widget handles any table; there's no per-kind module. You make it fit the data by choosing column roles:
+
+1. Import: `php artisan muster:import-table <file> <slug> <path/in/project.csv>`. Put it where the project keeps that topic, with the date or source in the name (`05-growth/prospects/prospects-from-matt-2026-11-19.csv`). Paste the widget it prints.
+2. Check the guessed roles against what the user decides on:
+   - `key`: a column that's unique on every row and stays the same when the list is re-exported (an ID, a company name, a URL). Flags are saved by key; without one they key on a hash of the row and are lost when the row is edited.
+   - `columns`: up to about 6 short columns worth scanning and sorting: the name first, then category, owner, place, date, size.
+   - `detail`: the long text needed to decide (why now, notes, description). It shows under the first column.
+   - `badge`: small-set categories (tier, stage, priority).
+   - Everything else stays searchable and is listed under the table.
+3. Run `php artisan muster:check <slug>`.
+
+Reading decisions: flags are in `<file>.triage.json` (`flags.<key>.flag`, `at`). Act on them where the project keeps follow-ups (a pipeline file, a checklist), and don't edit the CSV or the JSON to record that.
+
 ## Changing Muster itself
 
-- New data source: follow "Adding a widget type" in `README.md`. Sources are read-only. A widget may change project data only through an `Actionable` button the user clicks: by calling that project's own CLI when it has one (the Gmail widget calls career-ops `set-status.mjs`), or, for plain markdown task lists with no CLI, the way the checklist widget does it: one line, in the file's own convention, atomic, refused if the line changed, logged to `storage/app/private/task-log.jsonl`.
+- New data source: follow "Adding a widget type" in `README.md`. Sources are read-only. A widget may change project data only through an `Actionable` button the user clicks: by calling that project's own CLI when it has one (the Gmail widget calls career-ops `set-status.mjs`), or, for plain markdown task lists with no CLI, the way the checklist widget does it: one line, in the file's own convention, atomic, refused if the line changed, logged to `storage/app/private/task-log.jsonl`. A table the user triages is never written: its decisions go in a JSON file beside it, atomically and logged the same way, as the triage widget does.
 - Anything that needs an outside account or service is a plugin in `app/Plugins/`, off until listed in `MUSTER_PLUGINS`. Core code must work with every plugin off; check `Plugins::on()` before calling into one.
 - `projects/` is gitignored except the template: it holds the user's own projects. Shareable examples go in `examples/projects/`, using placeholder names and hosts (`example.com`, `*.home.arpa`), never real ones.
 - Alerts and the digest read the same sources, so a new widget type should say whether it belongs in `muster:alerts` or `muster:digest`.
