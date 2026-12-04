@@ -1,0 +1,5 @@
+/* Muster's app window: no address bar or bookmarks, and the tab strip only
+   appears when a link has opened a second tab. Ctrl+R reloads, Ctrl+L
+   still reaches the address bar. */
+#nav-bar, #PersonalToolbar { visibility: collapse !important; }
+#TabsToolbar:not(:has(.tabbrowser-tab ~ .tabbrowser-tab)) { visibility: collapse !important; }

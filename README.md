@@ -12,7 +12,7 @@ It runs on `localhost` as a systemd user service that starts at boot, and opens 
 - PHP 8.3 or newer with the `pdo_sqlite`, `mbstring` and `posix` extensions, and [Composer](https://getcomposer.org)
 - Node 22 or newer (builds the assets; also runs project CLIs from the `after:` option and the career-ops plugin)
 - [ripgrep](https://github.com/BurntSushi/ripgrep) (`rg`) for search
-- Optional: a Chromium-family browser for the app window. Without one the launcher opens a normal tab
+- Optional: a browser for the app window. The launcher uses the first Chromium-family browser it finds (`--app` mode), or Firefox with `MUSTER_BROWSER=firefox` (its own profile with the toolbars hidden, in `~/.local/share/muster/firefox-profile`). With neither it opens a normal tab
 - Optional: LibreOffice (`soffice`), only for importing `.xlsx`, `.xls` or `.ods` files with `muster:import-table`
 
 Built with [Laravel](https://laravel.com/docs) 13, [Livewire](https://livewire.laravel.com) 4 and Tailwind 4. SQLite holds sessions and cache only; everything shown is read live from your files.

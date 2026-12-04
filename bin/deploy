@@ -31,11 +31,30 @@ php artisan event:cache --quiet
 PORT=$(sed -n 's/^MUSTER_PORT=//p' .env | tr -d '"' | tail -1)
 PORT=${PORT:-18420}
 PHP=$(command -v php)
-BROWSER=xdg-open
-for b in chromium-browser chromium google-chrome brave-browser microsoft-edge; do
-    if command -v "$b" >/dev/null; then BROWSER=$b; break; fi
-done
-render() { sed -e "s|@DIR@|$DIR|g" -e "s|@PHP@|$PHP|g" -e "s|@PORT@|$PORT|g" -e "s|@BROWSER@|$BROWSER|g" "$1"; }
+URL=http://localhost:$PORT
+WANT=$(sed -n 's/^MUSTER_BROWSER=//p' .env | tr -d '"' | tail -1)
+if [ "$WANT" = firefox ]; then
+    # Firefox has no --app mode: a separate profile with the toolbars hidden.
+    PROFILE=${XDG_DATA_HOME:-$HOME/.local/share}/muster/firefox-profile
+    mkdir -p "$PROFILE/chrome"
+    cp deploy/firefox/user.js "$PROFILE/user.js"
+    cp deploy/firefox/userChrome.css "$PROFILE/chrome/userChrome.css"
+    EXEC="firefox --profile \"$PROFILE\" --name Muster --class Muster $URL"
+else
+    BROWSER=$WANT
+    if [ -z "$BROWSER" ]; then
+        for b in chromium-browser chromium google-chrome brave-browser microsoft-edge; do
+            if command -v "$b" >/dev/null; then BROWSER=$b; break; fi
+        done
+    fi
+    if [ -n "$BROWSER" ]; then
+        EXEC="$BROWSER --app=$URL --class=Muster"
+    else
+        EXEC="xdg-open $URL"
+        echo "No Chromium-family browser found: the launcher opens a normal browser tab. MUSTER_BROWSER=firefox gives an app window."
+    fi
+fi
+render() { sed -e "s|@DIR@|$DIR|g" -e "s|@PHP@|$PHP|g" -e "s|@PORT@|$PORT|g" -e "s|@EXEC@|$EXEC|g" "$1"; }
 
 # systemd user services, started at boot (linger) and restarted on failure.
 UNITS=~/.config/systemd/user
@@ -45,7 +64,6 @@ for unit in muster.service muster-scheduler.service; do
     render "deploy/$unit" > "$UNITS/$unit"
 done
 render deploy/muster.desktop > ~/.local/share/applications/muster.desktop
-[ "$BROWSER" = xdg-open ] && echo "No Chromium-family browser found: the launcher opens a normal browser tab."
 
 systemctl --user daemon-reload
 systemctl --user enable muster.service muster-scheduler.service >/dev/null 2>&1
