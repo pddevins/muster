@@ -66,6 +66,8 @@ Core widget types, always available:
 | `recent-files` | A folder | Most recently changed files, markdown ones clickable |
 | `endpoints` | URLs | Up/down and latency, checked in parallel, cached 60 s. Self-signed certificates are accepted |
 
+On a project page, any widget taller than 24rem starts collapsed at that height, fading out behind an **Expand** link; expanded, it shows **Collapse** at the top right and at the bottom. Every type gets this from the widget frame (`resources/views/livewire/widget.blade.php`), and the choice lasts until the page is reloaded.
+
 Markdown files inside a project folder open in the built-in viewer (`/p/<slug>/doc?f=path.md`).
 
 ### Letting agents register projects
@@ -167,7 +169,8 @@ Optional push alerts and a morning digest through [ntfy](https://ntfy.sh), to th
 2. Core types go in `app/Muster/Sources/` and `SourceFactory::CORE`. Anything that needs an outside account or service is a plugin: a folder in `app/Plugins/` and an entry in `Plugins::SOURCES`.
 3. A view at `resources/views/sources/<type>.blade.php` that handles `$mode === 'card'` (overview) and `'full'` (project page).
 4. Buttons: implement `Actionable` and call `wire:click="act('name', {...})"`. Re-derive everything from fresh data in `act()`, and trust only an identifier from the browser.
-5. Document it here and in `AGENTS.md`, add a test, then `bin/deploy`.
+5. Client-side state (Alpine) survives the poll only on elements marked `wire:ignore.self` (or `wire:ignore`), as in the widget frame's collapse.
+6. Document it here and in `AGENTS.md`, add a test, then `bin/deploy`.
 
 ## License
 
