@@ -21,4 +21,3 @@ widgets:
     backup_max_days: 8
     host_alerts: false             # true if the host already pushes its own alert when a timer or unit fails
     wide: true
-  - type: recent-files

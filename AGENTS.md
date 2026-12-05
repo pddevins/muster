@@ -16,7 +16,7 @@ When you start a new project for the user, or work in one that has no file in `~
    - a career-ops checkout: `career-ops`, plus `gmail` and `calendar` if the google plugin is on
    - a folder of markdown docs (plans, notes, specs): `docs` with `wide: true`, and `exclude:` for code folders
    - a spreadsheet or CSV of records to sort through (leads, candidates, bugs, events): `triage` with `wide: true`. See "Triage lists" below
-   - otherwise: `recent-files`
+   - nothing above fits: no widgets. A project with a `path` and no widgets shows `recent-files` on its own; don't list `recent-files` beside other widgets (`muster:check` reports it)
 3. Run `php artisan muster:check <slug>` from `~/Muster` and fix anything it reports. If a widget needs a plugin that's off, tell the user rather than editing `.env` yourself.
 4. Tell the user in one line that the project is on Muster.
 

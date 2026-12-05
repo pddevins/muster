@@ -114,6 +114,17 @@ class ProjectRegistry
             $widgets[] = $widget;
         }
 
+        // `recent-files` is the fallback for a project with nothing else to show,
+        // not a widget to list beside others.
+        $others = array_filter($widgets, fn ($w) => $w['type'] !== 'recent-files');
+        if ($others && count($others) < count($widgets)) {
+            $problems[] = '`recent-files` only shows on a project with no other widgets: remove it.';
+            $widgets = array_values($others);
+        }
+        if (! $widgets && $path !== null && is_dir($path)) {
+            $widgets[] = ['type' => 'recent-files'];
+        }
+
         $links = collect((array) ($data['links'] ?? []))
             ->filter(fn ($l) => is_array($l) && ! empty($l['url']))
             ->map(fn ($l) => ['label' => (string) ($l['label'] ?? $l['url']), 'url' => (string) $l['url']])

@@ -56,6 +56,26 @@ class MusterTest extends TestCase
         $this->assertSame([], $broken->widgets);
     }
 
+    public function test_recent_files_is_only_the_fallback(): void
+    {
+        $dir = sys_get_temp_dir().'/muster-test-registry-'.getmypid();
+        @mkdir($dir);
+        file_put_contents("{$dir}/bare.yml", "name: Bare\npath: tests/fixtures/proj\n");
+        file_put_contents("{$dir}/both.yml", "name: Both\npath: tests/fixtures/proj\nwidgets:\n  - type: git\n  - type: recent-files\n");
+        $registry = app(ProjectRegistry::class);
+
+        $bare = $registry->load("{$dir}/bare.yml");
+        $this->assertSame([['type' => 'recent-files']], $bare->widgets);
+        $this->assertSame([], $bare->problems);
+
+        $both = $registry->load("{$dir}/both.yml");
+        $this->assertSame(['git'], array_column($both->widgets, 'type'));
+        $this->assertCount(1, $both->problems);
+
+        array_map('unlink', glob("{$dir}/*.yml"));
+        rmdir($dir);
+    }
+
     public function test_table_parser_is_not_split_by_utf8_bytes(): void
     {
         // "Å" is C3 85; a non-/u \R split treats 0x85 as a line break.

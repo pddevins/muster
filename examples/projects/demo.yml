@@ -26,5 +26,3 @@ widgets:
     wide: true
   - type: docs
     wide: true
-  - type: recent-files
-    limit: 6

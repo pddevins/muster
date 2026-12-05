@@ -10,11 +10,10 @@ links:
   - { label: Live site, url: "https://example.com" }
 widgets:
   # The first widget (or every widget with `card: true`) shows on the overview card.
+  # With no widgets at all, a project with a `path` shows its recently changed files.
   - type: checklist
     file: TODO.md                # "- [ ]" checkboxes, or a numbered list with done items in ~~ ~~
   - type: git                    # repos: [".", "../other"] for more than one
-  - type: recent-files
-    limit: 6
   - type: endpoints
     endpoints:
       - { name: App, url: "http://localhost:8000" }
