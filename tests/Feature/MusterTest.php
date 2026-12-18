@@ -141,6 +141,29 @@ class MusterTest extends TestCase
         $this->assertStringContainsString('Show all', view('sources.docs-header', ['data' => $d, 'options' => [], 'project' => $p])->render());
     }
 
+    public function test_docs_with_media_lists_other_files_after_the_docs(): void
+    {
+        $p = $this->project('sample');
+        $d = app(SourceFactory::class)->run($p, ['type' => 'docs', 'media' => true, 'labels' => ['data' => 'Data files']])['data'];
+
+        $top = collect($d['groups'])->firstWhere('folder', '');
+        // leads.csv is media: listed after every doc in its folder, with no heading.
+        $this->assertSame('leads.csv', last($top['files'])['path']);
+        $this->assertSame(['csv', null], [last($top['files'])['ext'], last($top['files'])['title']]);
+        $data = collect($d['groups'])->firstWhere('folder', 'data');
+        $this->assertSame(['applications.md', 'status-log.tsv'], array_column($data['files'], 'path'));
+
+        $full = view('sources.docs', ['data' => $d, 'options' => [], 'project' => $p, 'mode' => 'full'])->render();
+        $this->assertStringContainsString('Data files', $full);
+        $this->assertStringContainsString(e(route('file', ['slug' => 'sample', 'f' => 'leads.csv', 'v' => last($top['files'])['mtime']])), $full);
+        $this->assertStringContainsString('target="_blank"', $full);
+        $this->assertStringContainsString('files in', view('sources.docs', ['data' => $d, 'options' => [], 'project' => $p, 'mode' => 'card'])->render());
+
+        // Without media, the same folder lists markdown only.
+        $plain = app(SourceFactory::class)->run($p, ['type' => 'docs'])['data'];
+        $this->assertNotContains('leads.csv', array_column(collect($plain['groups'])->firstWhere('folder', '')['files'], 'path'));
+    }
+
     public function test_doc_viewer_links_to_other_docs_in_the_folder(): void
     {
         $this->get('/p/sample/doc?f=notes/2-beta.md')->assertOk()

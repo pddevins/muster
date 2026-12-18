@@ -3,6 +3,7 @@
 namespace App\Muster\Sources;
 
 use App\Muster\Project;
+use App\Muster\ProjectFiles;
 use RecursiveCallbackFilterIterator;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -15,6 +16,10 @@ use RuntimeException;
  *
  * Agent instruction files (AGENTS.md, CLAUDE.md, anything under .claude/ and
  * similar) are listed but flagged, and the view hides them until "Show all".
+ *
+ * `media: true` adds every other file the browser may open (images, PDFs,
+ * text), listed after the docs in each folder. `labels:` maps a folder name
+ * to the heading shown for it.
  */
 class DocsSource implements Source
 {
@@ -56,11 +61,13 @@ class DocsSource implements Source
             && (! str_starts_with($f->getFilename(), '.') || ($f->isDir() && in_array($f->getFilename(), self::AGENT_DIRS, true))));
         $it = new RecursiveIteratorIterator($filter);
         $it->setMaxDepth((int) ($options['depth'] ?? 4));
+        $media = (bool) ($options['media'] ?? false);
 
         $groups = [];
         $count = 0;
         foreach ($it as $f) {
-            if (! $f->isFile() || strtolower($f->getExtension()) !== 'md') {
+            $ext = strtolower($f->getExtension());
+            if (! $f->isFile() || ($ext !== 'md' && ! ($media && ProjectFiles::kind($f->getFilename()) !== null))) {
                 continue;
             }
             if (++$count > self::MAX_FILES) {
@@ -70,7 +77,9 @@ class DocsSource implements Source
             $folder = str_contains($rel, '/') ? strstr($rel, '/', true) : '';
             $groups[$folder][] = [
                 'path' => $folder === '' ? $rel : substr($rel, strlen($folder) + 1),
-                'title' => $this->heading($f->getPathname()),
+                'title' => $ext === 'md' ? $this->heading($f->getPathname()) : null,
+                'kind' => $ext === 'md' ? 'markdown' : ProjectFiles::kind($f->getFilename()),
+                'ext' => $ext,
                 'link' => $linkBase === null ? null : ltrim($linkBase.'/'.$rel, '/'),
                 'mtime' => $f->getMTime(),
                 'agent' => $this->isAgent($rel),
@@ -86,8 +95,9 @@ class DocsSource implements Source
         $newest = null;
         $visible = 0;
         foreach ($groups as $folder => $files) {
-            usort($files, fn ($a, $b) => [substr_count($a['path'], '/'), strnatcasecmp($a['path'], $b['path'])]
-                <=> [substr_count($b['path'], '/'), 0]);
+            // Docs before media, then files in the folder itself before its subfolders, then by name.
+            usort($files, fn ($a, $b) => [$a['ext'] !== 'md', substr_count($a['path'], '/'), strnatcasecmp($a['path'], $b['path'])]
+                <=> [$b['ext'] !== 'md', substr_count($b['path'], '/'), 0]);
             foreach ($files as $file) {
                 if ($file['agent']) {
                     continue;
@@ -101,7 +111,9 @@ class DocsSource implements Source
         }
         $listed = min($count, self::MAX_FILES);
 
-        return ['groups' => $out, 'count' => $visible, 'hidden' => $listed - $visible, 'truncated' => $count > self::MAX_FILES, 'newest' => $newest];
+        $labels = array_map('strval', (array) ($options['labels'] ?? []));
+
+        return ['groups' => $out, 'labels' => $labels, 'media' => $media, 'count' => $visible, 'hidden' => $listed - $visible, 'truncated' => $count > self::MAX_FILES, 'newest' => $newest];
     }
 
     /** Whether a path (relative to the widget folder) is agent instruction material. */
