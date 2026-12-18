@@ -18,6 +18,8 @@ class SourceFactory
         Sources\RecentFilesSource::class,
         Sources\DocsSource::class,
         Sources\TriageSource::class,
+        Sources\PinnedSource::class,
+        Sources\FilesSource::class,
     ];
 
     /** @var array<string, class-string<Sources\Source>> */

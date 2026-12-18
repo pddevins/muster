@@ -17,6 +17,8 @@ When you start a new project for the user, or work in one that has no file in `~
    - a project that waits on deliveries (hardware, a build, a move): `shipments` if the google plugin is on. "Coming up" on the overview already shows every package, so add it only when the project page should list them
    - a folder of markdown docs (plans, notes, specs): `docs` with `wide: true`, and `exclude:` for code folders
    - a spreadsheet or CSV of records to sort through (leads, candidates, bugs, events): `triage` with `wide: true`. See "Triage lists" below
+   - reference files the work revolves around (a painting and its verse, a floor plan): `pinned` with `files:`, `wide: true` and `fold: false`; then `files` with `exclude:` naming the pinned ones to list the user's own documents beside them
+   - a folder of mixed working files (notes, images, PDFs): `files`
    - a project made of parts that each deserve a page (one folder per city, client or box): register each part as its own file, `<parent>-<part>.yml`, with `parent: <parent slug>`. When the user adds a new part folder to a project that already has sub-projects, register it the same way, copying a sibling's widgets
    - nothing above fits: no widgets. A project with a `path` and no widgets shows `recent-files` on its own; don't list `recent-files` beside other widgets (`muster:check` reports it)
 3. Run `php artisan muster:check <slug>` from `~/Muster` and fix anything it reports. If a widget needs a plugin that's off, tell the user rather than editing `.env` yourself.

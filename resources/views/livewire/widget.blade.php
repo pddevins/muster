@@ -2,10 +2,12 @@
     Full-mode widgets taller than the fold start collapsed at the same height everywhere,
     with the content fading out behind an Expand link. Elements whose attributes Alpine
     drives carry wire:ignore.self, so the 60 s poll's morph keeps the viewer's choice.
+    `fold: false` in a widget's YAML shows it at full height, with no Expand.
 --}}
+@php $fold = $mode === 'full' && ($w['options']['fold'] ?? true) !== false; @endphp
 <div wire:poll.{{ $mode === 'card' ? '120' : '60' }}s.visible
      @class(['rounded-xl bg-surface border border-line', 'p-4' => $mode === 'full', 'p-0' => $mode === 'card'])
-     @if ($mode === 'full')
+     @if ($fold)
          x-data="{
              collapsed: true,
              overflows: false,
@@ -30,8 +32,10 @@
                 @if (! $w['error'])
                     @includeIf('sources.'.$w['type'].'-header', ['data' => $w['data'], 'options' => $w['options'], 'project' => $project])
                 @endif
-                <button type="button" x-show="overflows && ! collapsed" x-cloak wire:ignore.self x-on:click="collapse()"
-                        class="text-xs text-ink-2 underline hover:text-ink">Collapse ▴</button>
+                @if ($fold)
+                    <button type="button" x-show="overflows && ! collapsed" x-cloak wire:ignore.self x-on:click="collapse()"
+                            class="text-xs text-ink-2 underline hover:text-ink">Collapse ▴</button>
+                @endif
             </div>
         </div>
     @endif
@@ -46,6 +50,8 @@
         <div class="flex gap-2 rounded-md border border-critical/40 bg-critical/10 px-3 py-2 text-critical-text {{ $mode === 'card' ? 'm-3' : '' }}">
             <span aria-hidden="true">⚠</span><span><span class="font-medium">Couldn't load.</span> {{ $w['error'] }}</span>
         </div>
+    @elseif ($mode === 'full' && ! $fold)
+        @include('sources.'.$w['type'], ['data' => $w['data'], 'options' => $w['options'], 'project' => $project, 'mode' => $mode, 'ui' => $ui])
     @elseif ($mode === 'full')
         <div class="relative">
             {{-- Clipped server-side too, so a long widget never flashes open before Alpine runs.

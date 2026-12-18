@@ -22,3 +22,8 @@ widgets:
     file: TRACKER.md
     heading: Phases
     wide: true                   # span both columns on the project page
+  - type: pinned                 # files shown inline, side by side: images, .txt, .md
+    files: [cover.jpg, brief.md]
+    fold: false                  # full height, no Expand (any widget)
+  - type: files                  # every file in the folder, any type
+    exclude: [cover.jpg, brief.md]
