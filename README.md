@@ -131,7 +131,7 @@ For a checkout of [career-ops](https://github.com/santifer/career-ops). Adds the
 
 - each upcoming interview round is checked against your calendar (45 days ahead), and calendar events for tracked companies that aren't logged in `active-interviews.md` are listed;
 - calendar events that name a company with an open tracker row get a badge;
-- the `gmail` widget with `tracker: .` matches each message to a tracker row and flags rows where the email and the tracker disagree, with a **Mark Rejected / Interview / Applied** button. It asks first, re-checks on the server, then runs career-ops' own `set-status.mjs --row N <State> --source reply-watch --on <email date>`. Muster never edits the tracker file itself.
+- the `gmail` widget with `tracker: .` matches each message to a tracker row and flags rows where the email and the tracker disagree, with a status menu that defaults to the suggested state (Rejected, Interview or Applied) and offers every other tracker state. A Discarded row isn't flagged by later mail. Add `closed_label: "Jobs/Closed"` (a Gmail label's full name) to treat any message with that label as a rejection, whatever its wording. It asks first, re-checks on the server, then runs career-ops' own `set-status.mjs --row N <State> --source reply-watch --on <email date>`. Muster never edits the tracker file itself.
 
 `NODE_BINARY` in `.env` pins the Node it runs with, since a systemd service doesn't see nvm or fnm.
 

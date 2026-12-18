@@ -31,13 +31,26 @@
                         <div class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs {{ $m['mismatch'] ? 'text-warning' : 'text-ink-3' }}">
                             <span>{{ $m['mismatch'] ? '⚠ ' : '' }}Tracker #{{ $m['app']['id'] }} {{ $m['app']['company'] }}, {{ \Illuminate\Support\Str::limit($m['app']['role'], 40) }}: {{ $m['app']['status'] }}</span>
                             @if ($m['mismatch'] && $m['suggest'] && $data['can_fix'] && $mode === 'full')
-                                <button type="button"
-                                        wire:click="act('set-status', { message: '{{ $m['id'] }}' })"
-                                        wire:confirm="Change tracker row #{{ $m['app']['id'] }} ({{ $m['app']['company'] }}, {{ \Illuminate\Support\Str::limit($m['app']['role'], 50) }}) from {{ $m['app']['status'] }} to {{ $m['suggest'] }}?&#10;&#10;This runs career-ops set-status.mjs and adds a note citing this email."
-                                        wire:loading.attr="disabled"
-                                        class="rounded border border-warning/50 px-2 py-0.5 text-ink hover:bg-warning/15 disabled:opacity-50">
-                                    Mark {{ $m['suggest'] }}
-                                </button>
+                                @php
+                                    $confirm = 'Change tracker row #'.$m['app']['id'].' ('.$m['app']['company'].', '.\Illuminate\Support\Str::limit($m['app']['role'], 50).') from '.$m['app']['status'].' to ';
+                                @endphp
+                                <span class="inline-flex items-center gap-1.5"
+                                      x-data="{ status: @js($m['suggest']) }">
+                                    <label class="sr-only" for="status-{{ $m['id'] }}">New tracker status</label>
+                                    <select id="status-{{ $m['id'] }}" x-model="status"
+                                            class="rounded border border-line bg-surface px-1 py-0.5 text-ink">
+                                        @foreach ($data['states'] ?? [$m['suggest']] as $state)
+                                            @continue($state === $m['app']['status'])
+                                            <option value="{{ $state }}">{{ $state }}{{ $state === $m['suggest'] ? ' (suggested)' : '' }}</option>
+                                        @endforeach
+                                    </select>
+                                    <button type="button"
+                                            x-on:click="confirm(@js($confirm) + status + '?\n\nThis runs career-ops set-status.mjs and adds a note citing this email.') && $wire.act('set-status', { message: @js($m['id']), status })"
+                                            wire:loading.attr="disabled"
+                                            class="rounded border border-warning/50 px-2 py-0.5 text-ink hover:bg-warning/15 disabled:opacity-50">
+                                        Set
+                                    </button>
+                                </span>
                             @endif
                         </div>
                     @endif

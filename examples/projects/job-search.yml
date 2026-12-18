@@ -13,6 +13,7 @@ widgets:
     shortlist_rows: 8
   - type: gmail                    # google plugin: application, interview and rejection mail
     tracker: .                     # match each message to a tracker row (career-ops plugin)
+    closed_label: Jobs/Closed      # optional: mail with this Gmail label counts as a rejection
   - type: calendar                 # google plugin
     days: 7
   - type: git
