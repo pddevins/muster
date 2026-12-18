@@ -64,6 +64,11 @@ for unit in muster.service muster-scheduler.service; do
     render "deploy/$unit" > "$UNITS/$unit"
 done
 render deploy/muster.desktop > ~/.local/share/applications/muster.desktop
+# KDE launches menu entries from its own cache, which doesn't always notice an
+# edited .desktop file: rebuild it so a changed MUSTER_BROWSER takes effect.
+for k in kbuildsycoca6 kbuildsycoca5; do
+    if command -v "$k" >/dev/null; then "$k" >/dev/null 2>&1; break; fi
+done
 
 systemctl --user daemon-reload
 systemctl --user enable muster.service muster-scheduler.service >/dev/null 2>&1
