@@ -9,7 +9,7 @@
     @if (\App\Plugins\Plugins::on('google'))
     <section class="mb-8">
         <h2 class="text-xs uppercase tracking-wider text-ink-2 mb-2">Coming up</h2>
-        <livewire:widget slug="_home" :index="0" mode="card" :inline="['type' => 'calendar', 'days' => 7, 'compact_days' => 3]" :key="'home-calendar'" />
+        <livewire:widget slug="_home" :index="0" mode="card" :inline="['type' => 'calendar', 'days' => 7, 'compact_days' => 3, 'shipments' => true]" :key="'home-calendar'" />
     </section>
     @endif
 

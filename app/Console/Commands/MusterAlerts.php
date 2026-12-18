@@ -5,12 +5,13 @@ namespace App\Console\Commands;
 use App\Muster\Alerts\AlertState;
 use App\Muster\Alerts\Ntfy;
 use App\Muster\SourceFactory;
+use App\Plugins\Google\GmailShipments;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 #[Signature('muster:alerts {--dry-run : Print what would be sent, send nothing, keep the saved state}')]
-#[Description('Push ntfy alerts for services that went down, Proxmox problems, and new interview or rejection mail')]
+#[Description('Push ntfy alerts for services that went down, Proxmox problems, and new interview or rejection mail, and package delivery problems')]
 class MusterAlerts extends Command
 {
     /** Proxmox problems a host with `host_alerts: true` already reports itself. */
@@ -84,6 +85,31 @@ class MusterAlerts extends Command
             }
             $state->put('gmail:seen', array_slice($seen, -1000));
             $state->put('gmail:seeded', true);
+        }
+
+        // Packages with a delivery problem (exception, failed attempt, delay), once per email.
+        $shipments = app(GmailShipments::class);
+        if ($shipments->available()) {
+            try {
+                $packages = $shipments->current();
+            } catch (\Throwable $e) {
+                $packages = [];
+                $this->warn("Shipments: {$e->getMessage()}");
+            }
+            $seen = $state->get('shipments:seen', []);
+            $seeded = $state->get('shipments:seeded', false);
+            foreach ($packages as $s) {
+                if ($s['status'] !== 'problem' || in_array($s['message'], $seen, true)) {
+                    continue;
+                }
+                $seen[] = $s['message'];
+                if ($seeded) {
+                    $number = $s['tracking'] ? "\n".trim(($s['carrier'] ?? '')." {$s['tracking']}") : '';
+                    $this->queue("Package problem: {$s['label']}", "{$s['subject']}{$number}", 4, ['package'], $s['track_url'] ?? $s['gmail_url']);
+                }
+            }
+            $state->put('shipments:seen', array_slice($seen, -500));
+            $state->put('shipments:seeded', true);
         }
 
         foreach ($this->outbox as $n) {

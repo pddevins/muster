@@ -12,7 +12,7 @@ class Plugins
 {
     /** plugin => the widget types it adds */
     public const SOURCES = [
-        'google' => [Google\CalendarSource::class, Google\GmailSource::class],
+        'google' => [Google\CalendarSource::class, Google\GmailSource::class, Google\ShipmentsSource::class],
         'career-ops' => [CareerOps\CareerOpsSource::class],
         'proxmox' => [Proxmox\ProxmoxSource::class],
     ];

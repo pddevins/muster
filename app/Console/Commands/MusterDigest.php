@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Muster\Alerts\Ntfy;
+use App\Plugins\Google\GmailShipments;
 use App\Plugins\Google\GoogleCalendar;
 use App\Muster\SourceFactory;
 use Carbon\CarbonImmutable;
@@ -13,7 +14,7 @@ use Illuminate\Support\Str;
 use Throwable;
 
 #[Signature('muster:digest {--dry-run : Print the digest instead of sending it}')]
-#[Description('Send the morning digest to ntfy: calendar, job search, mail, overdue items, services')]
+#[Description('Send the morning digest to ntfy: calendar, packages, job search, mail, overdue items, services')]
 class MusterDigest extends Command
 {
     public function handle(SourceFactory $sources, GoogleCalendar $calendar, Ntfy $ntfy): int
@@ -48,6 +49,27 @@ class MusterDigest extends Command
                 $sections[] = "📅 CALENDAR\n".($lines ? implode("\n", $lines) : 'Nothing today.').($tomorrow ? "\n({$tomorrow} tomorrow)" : '');
             } catch (Throwable $e) {
                 $sections[] = "📅 CALENDAR\nCouldn't load: {$e->getMessage()}";
+            }
+        }
+
+        // Packages arriving today or tomorrow, out for delivery, late or in trouble
+        $shipments = app(GmailShipments::class);
+        if ($shipments->available()) {
+            try {
+                $soon = [$now->toDateString(), $now->addDay()->toDateString()];
+                $lines = collect($shipments->current())
+                    ->filter(fn ($s) => $s['status'] !== 'delivered' && ($s['late'] || $s['status'] !== 'on_the_way' || in_array($s['eta'], $soon, true)))
+                    ->map(fn ($s) => '• '.$s['label'].': '.match (true) {
+                        $s['status'] === 'problem' => '⚠ delivery problem',
+                        $s['late'] => '⚠ late, was due '.CarbonImmutable::parse($s['eta'])->format('M j'),
+                        $s['status'] === 'out_for_delivery' => 'out for delivery',
+                        default => $s['eta'] === $soon[0] ? 'arriving today' : 'arriving tomorrow',
+                    })->values()->all();
+                if ($lines) {
+                    $sections[] = "📦 PACKAGES\n".implode("\n", $lines);
+                }
+            } catch (Throwable $e) {
+                $sections[] = "📦 PACKAGES\nCouldn't load: {$e->getMessage()}";
             }
         }
 

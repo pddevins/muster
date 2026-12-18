@@ -5,6 +5,11 @@
         $tz = config('muster.timezone');
         $span = $mode === 'card' ? (int) ($options['compact_days'] ?? 3) : (int) ($options['days'] ?? 7);
         $start = now($tz)->startOfDay();
+        $last = $start->copy()->addDays($span - 1)->toDateString();
+        $packages = collect($data['packages'] ?? []);
+        // Packages with a day in view go in its cell; the rest (no date yet, late, later) go below.
+        $packagesByDay = $packages->filter(fn ($p) => $p['day'] && ! $p['late'] && $p['day'] <= $last)->groupBy('day');
+        $otherPackages = $packages->reject(fn ($p) => $p['day'] && ! $p['late'] && $p['day'] <= $last);
     @endphp
     <div class="grid gap-3 sm:grid-cols-2 {{ $mode === 'card' ? 'lg:grid-cols-'.min($span, 3) : '2xl:grid-cols-3' }}">
         @for ($d = 0; $d < $span; $d++)
@@ -28,9 +33,21 @@
                         </span>
                     </div>
                 @empty
-                    <div class="mt-1.5 text-ink-3 text-xs">Nothing scheduled</div>
+                    @if (empty($packagesByDay[$day->toDateString()]))
+                        <div class="mt-1.5 text-ink-3 text-xs">Nothing scheduled</div>
+                    @endif
                 @endforelse
+                @foreach ($packagesByDay[$day->toDateString()] ?? [] as $p)
+                    <div class="mt-2" wire:key="pkg-{{ $p['key'] }}"><x-package :s="$p" /></div>
+                @endforeach
             </div>
         @endfor
     </div>
+    @if ($otherPackages->isNotEmpty())
+        <div class="mt-3 flex flex-wrap gap-x-6 gap-y-2">
+            @foreach ($otherPackages as $p)
+                <div class="max-w-72" wire:key="pkg-{{ $p['key'] }}"><x-package :s="$p" :when="true" /></div>
+            @endforeach
+        </div>
+    @endif
 @endif

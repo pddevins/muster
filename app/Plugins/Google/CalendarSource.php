@@ -6,11 +6,15 @@ use App\Muster\Sources\Source;
 use App\Plugins\CareerOps\CareerLinks;
 use App\Muster\Project;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * Upcoming Google Calendar events (read-only) across every calendar you've
  * selected in Google Calendar, or only those listed in `calendars:`.
  * Events that name a company with an open tracker row get a career-ops badge.
+ * With `shipments: true`, packages from shipping mail (see GmailShipments)
+ * show on their delivery days, and those with no day in view below.
  */
 class CalendarSource implements Source
 {
@@ -18,6 +22,7 @@ class CalendarSource implements Source
         private readonly GoogleAuth $auth,
         private readonly GoogleCalendar $calendar,
         private readonly CareerLinks $links,
+        private readonly GmailShipments $shipments,
     ) {}
 
     public static function type(): string
@@ -58,6 +63,16 @@ class CalendarSource implements Source
 
         $days = collect($events)->groupBy(fn ($e) => CarbonImmutable::parse($e['start'])->setTimezone($tz)->toDateString())->all();
 
-        return ['connected' => true, 'events' => $events, 'days' => $days, 'today' => $now->toDateString()];
+        // Packages are extra: a Gmail failure leaves the calendar standing.
+        $packages = [];
+        if (! empty($options['shipments']) && $this->shipments->available()) {
+            try {
+                $packages = $this->shipments->current();
+            } catch (Throwable $e) {
+                Log::warning('Shipments for the calendar failed', ['exception' => $e]);
+            }
+        }
+
+        return ['connected' => true, 'events' => $events, 'days' => $days, 'today' => $now->toDateString(), 'packages' => $packages];
     }
 }

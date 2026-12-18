@@ -14,6 +14,7 @@ When you start a new project for the user, or work in one that has no file in `~
    - a service it runs: `endpoints`
    - a Proxmox host: `proxmox` (needs the proxmox plugin and the host setup in `README.md`, "Proxmox")
    - a career-ops checkout: `career-ops`, plus `gmail` and `calendar` if the google plugin is on
+   - a project that waits on deliveries (hardware, a build, a move): `shipments` if the google plugin is on. "Coming up" on the overview already shows every package, so add it only when the project page should list them
    - a folder of markdown docs (plans, notes, specs): `docs` with `wide: true`, and `exclude:` for code folders
    - a spreadsheet or CSV of records to sort through (leads, candidates, bugs, events): `triage` with `wide: true`. See "Triage lists" below
    - nothing above fits: no widgets. A project with a `path` and no widgets shows `recent-files` on its own; don't list `recent-files` beside other widgets (`muster:check` reports it)
