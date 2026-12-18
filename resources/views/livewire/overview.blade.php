@@ -6,6 +6,14 @@
         </div>
     </div>
 
+    @if ($flash)
+        <div wire:key="flash-{{ md5($flash['message']) }}" @class(['mb-6 flex items-start gap-2 rounded-md border px-4 py-3 max-w-3xl',
+            'border-good/40 bg-good/10 text-good-text' => $flash['ok'], 'border-critical/40 bg-critical/10 text-critical-text' => ! $flash['ok']])>
+            <span aria-hidden="true">{{ $flash['ok'] ? '✓' : '⚠' }}</span><span class="flex-1">{{ $flash['message'] }}</span>
+            <button type="button" wire:click="$set('flash', null)" class="text-ink-2 hover:text-ink" aria-label="Dismiss">×</button>
+        </div>
+    @endif
+
     @if (\App\Plugins\Plugins::on('google'))
     <section class="mb-8">
         <h2 class="text-xs uppercase tracking-wider text-ink-2 mb-2">Coming up</h2>
@@ -45,4 +53,24 @@
             @endforeach
         </div>
     </section>
+
+    @if ($archived->isNotEmpty())
+        <details class="mt-8 group">
+            <summary class="cursor-pointer select-none text-xs uppercase tracking-wider text-ink-2 hover:text-ink">Archived ({{ $archived->count() }})</summary>
+            <p class="mt-2 text-ink-3 text-xs max-w-3xl">Off the sidebar and search, and left out of alerts and the digest. Nothing is deleted.</p>
+            <ul class="mt-3 divide-y divide-line rounded-xl border border-line bg-page max-w-3xl">
+                @foreach ($archived as $p)
+                    <li class="flex items-center gap-3 px-4 py-2.5" wire:key="archived-{{ $p->slug }}">
+                        <span class="size-2 rounded-full shrink-0" style="background: {{ $p->color }}"></span>
+                        <a href="{{ route('project', $p->slug) }}" wire:navigate class="min-w-0 flex-1 hover:underline underline-offset-2">
+                            <span class="font-medium">{{ $p->name }}</span>
+                            <span class="text-ink-3 text-xs ml-1">{{ $p->group }}</span>
+                        </a>
+                        <button type="button" wire:click="unarchive('{{ $p->slug }}')" wire:loading.attr="disabled"
+                                class="rounded-md border border-line bg-surface px-2.5 py-1 text-xs hover:border-axis">Unarchive</button>
+                    </li>
+                @endforeach
+            </ul>
+        </details>
+    @endif
 </div>

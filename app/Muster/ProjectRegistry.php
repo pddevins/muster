@@ -46,6 +46,18 @@ class ProjectRegistry
         return $this->all()->filter->isVisible()->values();
     }
 
+    /** @return Collection<int, Project> */
+    public function archived(): Collection
+    {
+        return $this->all()->reject->isVisible()->values();
+    }
+
+    /** Drop this request's copy, after a registry file changed. */
+    public function forget(): void
+    {
+        $this->cache = null;
+    }
+
     /** @return Collection<string, Collection<int, Project>> */
     public function grouped(): Collection
     {

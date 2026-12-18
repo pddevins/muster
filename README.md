@@ -58,6 +58,12 @@ One YAML file per project in `projects/`. The file name is the URL slug, and fil
 
 A relative `path:` resolves from the repo root, and `~` is your home folder. Widget paths resolve from the project's `path:`.
 
+### Archiving
+
+**Archive** in a project page's header parks a project you're not working on now. It sets `status: archived` in its file (that one line, comment kept, logged to `storage/app/private/task-log.jsonl`), and the project leaves the overview, the sidebar and search. Its widgets stop feeding alerts and the digest: no service or Proxmox alerts, no mail alerts, no overdue items or target dates, no job-search lines. Nothing is deleted, and the project page still works.
+
+Archived projects are listed, folded, under **Archived** at the bottom of the overview, each with **Unarchive**, which sets `status: active`. Archiving never sends a "service back" message for problems it silenced. Mail that arrived while a project was archived is recorded on the next run after you unarchive it, without alerts. Setting `status:` by hand in the file works the same way.
+
 Core widget types, always available:
 
 | Type | Reads | Shows |
@@ -168,6 +174,7 @@ Optional push alerts and a morning digest through [ntfy](https://ntfy.sh), to th
 
 - **Alerts**, every 5 minutes, only on changes: an endpoint failing 2 checks in a row (`MUSTER_DOWN_AFTER`), Proxmox problems (guest down, backup older than `backup_max_days`, ZFS not ONLINE, storage over 90%), then a "cleared" message when they recover. With the google plugin, new interview or rejection mail, once each, and a package delivery problem, once per email. State lives in `storage/app/private/alert-state.json`. `MUSTER_ALERTS=false` turns them off.
 - **Morning digest** at `MUSTER_DIGEST_AT` (default 07:30, in `MUSTER_TIMEZONE`, which defaults to the system time zone): today's calendar, packages arriving today or tomorrow (or late, or with a problem), job-search numbers, mail from the last day, overdue checklist items, decisions waiting, service health. Each section appears only when its widget or plugin is in use. An empty value turns it off.
+- Neither reads archived projects (see "Archiving" above).
 
 ## Adding a widget type
 

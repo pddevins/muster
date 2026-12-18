@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Muster\Alerts\AlertState;
 use App\Muster\Alerts\Ntfy;
+use App\Muster\ProjectRegistry;
 use App\Muster\SourceFactory;
 use App\Plugins\Google\GmailShipments;
 use Illuminate\Console\Attributes\Description;
@@ -27,6 +28,7 @@ class MusterAlerts extends Command
         }
         $state = new AlertState;
         $threshold = max(1, (int) config('muster.ntfy.down_after'));
+        $revived = $this->settleArchived($state);
 
         // Services that stop answering.
         $down = [];
@@ -70,7 +72,8 @@ class MusterAlerts extends Command
                     continue;
                 }
                 $seen[] = $m['id'];
-                if (! $seeded || ! in_array($m['signal'], ['interview', 'rejection'], true)) {
+                // A project just unarchived records what came in meanwhile without alerting on it.
+                if (! $seeded || in_array($project->slug, $revived, true) || ! in_array($m['signal'], ['interview', 'rejection'], true)) {
                     continue;
                 }
                 $who = $m['app'] ? "{$m['app']['company']} (#{$m['app']['id']})" : $m['sender'];
@@ -127,6 +130,56 @@ class MusterAlerts extends Command
         $this->info(count($this->outbox).' notification(s)'.($this->option('dry-run') ? ' (dry run)' : '').'.');
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Archived projects are silent. Forget the problems they had alerted on, so
+     * archiving one never sends a "back" or "resolved" message, and remember which
+     * projects are archived so one that comes back can catch up quietly.
+     *
+     * @return list<string> slugs archived on the last run and active now
+     */
+    private function settleArchived(AlertState $state): array
+    {
+        $registry = app(ProjectRegistry::class);
+        $live = $registry->visible();
+        $archived = $registry->archived();
+
+        $liveUrls = [];
+        $liveHosts = [];
+        foreach ($live as $p) {
+            foreach ($p->widgets as $w) {
+                if ($w['type'] === 'endpoints') {
+                    foreach ((array) ($w['endpoints'] ?? []) as $e) {
+                        $liveUrls[] = 'ep:'.($e['url'] ?? '');
+                    }
+                } elseif ($w['type'] === 'proxmox') {
+                    $liveHosts[] = $w['host'] ?? '?';
+                }
+            }
+        }
+
+        $forget = [];
+        foreach ($archived as $p) {
+            foreach ($p->widgets as $w) {
+                if ($w['type'] === 'endpoints') {
+                    foreach ((array) ($w['endpoints'] ?? []) as $e) {
+                        $key = 'ep:'.($e['url'] ?? '');
+                        if (! in_array($key, $liveUrls, true)) {
+                            $forget[$key] = true;
+                        }
+                    }
+                } elseif ($w['type'] === 'proxmox' && ! in_array($host = $w['host'] ?? '?', $liveHosts, true)) {
+                    $state->put("problems:proxmox:{$host}", []);
+                }
+            }
+        }
+        $state->put('problems:endpoints', array_diff_key($state->get('problems:endpoints', []), $forget));
+
+        $revived = array_values(array_intersect($state->get('archived', []), $live->pluck('slug')->all()));
+        $state->put('archived', $archived->pluck('slug')->values()->all());
+
+        return $revived;
     }
 
     /**

@@ -21,7 +21,7 @@ When you start a new project for the user, or work in one that has no file in `~
 3. Run `php artisan muster:check <slug>` from `~/Muster` and fix anything it reports. If a widget needs a plugin that's off, tell the user rather than editing `.env` yourself.
 4. Tell the user in one line that the project is on Muster.
 
-Keep the file current: if the project moves, is paused or finished, update `path` or set `status: paused` / `archived`. Never delete another project's file.
+Keep the file current: if the project moves, is paused or finished, update `path` or set `status: paused` / `archived`. Archived projects are hidden and left out of alerts and the digest; the user archives and unarchives from the project page, so don't flip a project back to `active` on your own. Never delete another project's file.
 
 ## Triage lists
 

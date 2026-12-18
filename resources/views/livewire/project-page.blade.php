@@ -11,14 +11,33 @@
                 <p class="mt-2 font-mono text-xs text-ink-3 select-all">{{ preg_replace('#^'.preg_quote(\App\Muster\ProjectRegistry::home(), '#').'(?=/|$)#', '~', $project->path) }}</p>
             @endif
         </div>
-        @if ($project->links)
-            <div class="flex flex-wrap gap-2">
-                @foreach ($project->links as $link)
-                    <a href="{{ $link['url'] }}" target="_blank" rel="noopener" class="rounded-md border border-line bg-surface px-3 py-1.5 hover:border-axis">{{ $link['label'] }} ↗</a>
-                @endforeach
-            </div>
-        @endif
+        <div class="flex flex-wrap gap-2">
+            @foreach ($project->links as $link)
+                <a href="{{ $link['url'] }}" target="_blank" rel="noopener" class="rounded-md border border-line bg-surface px-3 py-1.5 hover:border-axis">{{ $link['label'] }} ↗</a>
+            @endforeach
+            @if ($project->status === 'archived')
+                <button type="button" wire:click="unarchive" wire:loading.attr="disabled" class="rounded-md border border-line bg-surface px-3 py-1.5 hover:border-axis">Unarchive</button>
+            @else
+                <button type="button" wire:click="archive" wire:loading.attr="disabled"
+                        wire:confirm="Archive {{ $project->name }}? It leaves the overview, sidebar and search, and its alerts, overdue items and digest lines stop until you unarchive it. Nothing is deleted."
+                        class="rounded-md border border-line bg-surface px-3 py-1.5 text-ink-2 hover:text-ink hover:border-axis">Archive</button>
+            @endif
+        </div>
     </div>
+
+    @if ($flash)
+        <div wire:key="flash-{{ md5($flash['message']) }}" @class(['mb-6 flex items-start gap-2 rounded-md border px-4 py-3',
+            'border-good/40 bg-good/10 text-good-text' => $flash['ok'], 'border-critical/40 bg-critical/10 text-critical-text' => ! $flash['ok']])>
+            <span aria-hidden="true">{{ $flash['ok'] ? '✓' : '⚠' }}</span><span class="flex-1">{{ $flash['message'] }}</span>
+            <button type="button" wire:click="$set('flash', null)" class="text-ink-2 hover:text-ink" aria-label="Dismiss">×</button>
+        </div>
+    @endif
+
+    @if ($project->status === 'archived')
+        <div class="mb-6 rounded-md border border-line bg-surface px-4 py-3 text-ink-2">
+            <span class="font-medium text-ink">Archived.</span> Hidden from the overview, sidebar and search, and left out of alerts and the digest. Widgets below still work. Unarchive to bring it back.
+        </div>
+    @endif
 
     @if ($project->problems)
         <div class="mb-6 rounded-md border border-warning/40 bg-warning/10 px-4 py-3 text-warning">
