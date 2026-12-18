@@ -37,7 +37,14 @@ class ProjectPage extends Component
         /** @var Project $project */
         $project = $registry->find($this->slug) ?? abort(404);
 
-        return view('livewire.project-page', ['project' => $project])->title($project->name);
+        $parent = $project->parent ? $registry->find($project->parent) : null;
+
+        return view('livewire.project-page', [
+            'project' => $project,
+            'parent' => $parent,
+            'children' => $registry->children($project->slug),
+            'cardWidgets' => fn (Project $p) => app(\App\Muster\SourceFactory::class)->cardWidgets($p),
+        ])->title($parent ? $project->name.' · '.$parent->name : $project->name);
     }
 
     private function change(callable $do, ProjectRegistry $registry): void

@@ -42,6 +42,14 @@
                         </div>
                         <span class="text-ink-3 group-hover:text-ink mt-4" aria-hidden="true">→</span>
                     </a>
+                    @if ($card['children']->isNotEmpty())
+                        <div class="px-4 pb-2 flex flex-wrap gap-1.5" aria-label="Sub-projects">
+                            @foreach ($card['children'] as $child)
+                                <a href="{{ route('project', $child->slug) }}" wire:navigate
+                                   class="rounded-md border border-line bg-surface px-2 py-0.5 text-xs text-ink-2 hover:text-ink hover:border-axis">{{ $child->name }}</a>
+                            @endforeach
+                        </div>
+                    @endif
                     <div class="px-2 pb-2 space-y-2 flex-1">
                         @forelse ($card['widgets'] as $i)
                             <livewire:widget :slug="$p->slug" :index="$i" mode="card" :key="$p->slug.'-card-'.$i" />

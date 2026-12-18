@@ -42,9 +42,11 @@ class Overview extends Component
 
     public function render(ProjectRegistry $registry, SourceFactory $sources)
     {
-        $cards = $registry->visible()->map(fn ($p) => [
+        // Sub-projects are reached through their parent's card and page.
+        $cards = $registry->topLevel()->map(fn ($p) => [
             'project' => $p,
             'widgets' => $sources->cardWidgets($p),
+            'children' => $registry->children($p->slug),
         ]);
 
         return view('livewire.overview', ['cards' => $cards, 'archived' => $registry->archived()]);

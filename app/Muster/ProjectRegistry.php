@@ -37,13 +37,42 @@ class ProjectRegistry
             ->sortBy([['order', 'asc'], ['name', 'asc']])
             ->values();
 
-        return $this->cache = $projects;
+        return $this->cache = $this->checkParents($projects);
     }
 
-    /** @return Collection<int, Project> */
+    /**
+     * Visible projects, sub-projects included. A sub-project whose parent is
+     * archived is hidden along with it.
+     *
+     * @return Collection<int, Project>
+     */
     public function visible(): Collection
     {
-        return $this->all()->filter->isVisible()->values();
+        $archived = $this->all()->reject->isVisible()->pluck('slug')->all();
+
+        return $this->all()
+            ->filter(fn (Project $p) => $p->isVisible() && ! in_array($p->parent, $archived, true))
+            ->values();
+    }
+
+    /**
+     * Visible projects that aren't sub-projects: what the overview and sidebar list.
+     *
+     * @return Collection<int, Project>
+     */
+    public function topLevel(): Collection
+    {
+        return $this->visible()->whereNull('parent')->values();
+    }
+
+    /**
+     * A project's sub-projects, archived ones left out.
+     *
+     * @return Collection<int, Project>
+     */
+    public function children(string $slug): Collection
+    {
+        return $this->all()->filter(fn (Project $p) => $p->parent === $slug && $p->isVisible())->values();
     }
 
     /** @return Collection<int, Project> */
@@ -58,10 +87,14 @@ class ProjectRegistry
         $this->cache = null;
     }
 
-    /** @return Collection<string, Collection<int, Project>> */
+    /**
+     * Top-level projects by sidebar group. Sub-projects are listed under their parent.
+     *
+     * @return Collection<string, Collection<int, Project>>
+     */
     public function grouped(): Collection
     {
-        return $this->visible()->groupBy('group');
+        return $this->topLevel()->groupBy('group');
     }
 
     public function find(string $slug): ?Project
@@ -137,6 +170,8 @@ class ProjectRegistry
             $widgets[] = ['type' => 'recent-files'];
         }
 
+        $parent = isset($data['parent']) && (string) $data['parent'] !== '' ? Str::slug((string) $data['parent']) : null;
+
         $links = collect((array) ($data['links'] ?? []))
             ->filter(fn ($l) => is_array($l) && ! empty($l['url']))
             ->map(fn ($l) => ['label' => (string) ($l['label'] ?? $l['url']), 'url' => (string) $l['url']])
@@ -156,7 +191,35 @@ class ProjectRegistry
             widgets: $widgets,
             file: $file,
             problems: $problems,
+            parent: $parent,
         );
+    }
+
+    /**
+     * A `parent:` must name another top-level project: one level of nesting.
+     * A bad one is reported and dropped, so the project shows at the top level.
+     *
+     * @param  Collection<int, Project>  $projects
+     * @return Collection<int, Project>
+     */
+    private function checkParents(Collection $projects): Collection
+    {
+        $bySlug = $projects->keyBy('slug');
+
+        return $projects->map(function (Project $p) use ($bySlug) {
+            if ($p->parent === null) {
+                return $p;
+            }
+            $parent = $bySlug->get($p->parent);
+            $problem = match (true) {
+                $p->parent === $p->slug => 'A project can\'t be its own `parent`.',
+                $parent === null => "Unknown `parent` `{$p->parent}`: use the slug (file name) of another project.",
+                $parent->parent !== null => "`parent` `{$p->parent}` is itself a sub-project. Sub-projects nest one level deep.",
+                default => null,
+            };
+
+            return $problem === null ? $p : $p->with(['parent' => null, 'problems' => [...$p->problems, $problem]]);
+        })->values();
     }
 
     /**

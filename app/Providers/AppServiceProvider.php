@@ -22,6 +22,7 @@ class AppServiceProvider extends ServiceProvider
         View::composer(['layouts.app', 'layouts::app'], function ($view) {
             $registry = app(ProjectRegistry::class);
             $view->with('nav', $registry->grouped());
+            $view->with('navChildren', $registry->visible()->whereNotNull('parent')->groupBy('parent'));
             $view->with('navProblems', $registry->all()->sum(fn ($p) => count($p->problems)));
         });
     }

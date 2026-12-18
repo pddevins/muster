@@ -6,6 +6,7 @@ order: 50                        # lower sorts first; ties sort by name
 status: active                   # active | paused | archived (archived: hidden, no alerts or digest; Archive/Unarchive in the app)
 description: One line on what this is.
 path: ~/Somewhere/my-project     # widget paths resolve relative to this
+# parent: other-project          # makes this a sub-project of that slug (one level deep)
 links:
   - { label: Live site, url: "https://example.com" }
 widgets:

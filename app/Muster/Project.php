@@ -24,7 +24,14 @@ final class Project
         public readonly array $widgets,
         public readonly string $file,
         public readonly array $problems = [],
+        public readonly ?string $parent = null,
     ) {}
+
+    /** A copy with some fields changed (named like the constructor's arguments). */
+    public function with(array $changes): self
+    {
+        return new self(...array_merge(get_object_vars($this), $changes));
+    }
 
     public function isVisible(): bool
     {

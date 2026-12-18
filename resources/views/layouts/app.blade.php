@@ -41,6 +41,15 @@
                             @if ($p->status === 'paused')<span class="ml-auto text-[10px] text-ink-3">paused</span>@endif
                             @if ($p->problems)<span class="ml-auto text-[10px] text-warning" title="{{ implode("\n", $p->problems) }}">!</span>@endif
                         </a>
+                        @foreach ($navChildren->get($p->slug, []) as $c)
+                            @php $active = request()->routeIs('project') && request()->route('slug') === $c->slug; @endphp
+                            <a href="{{ route('project', $c->slug) }}" wire:navigate
+                               class="ml-4 flex items-center gap-2 rounded-md border-l border-line px-2 py-1 {{ $active ? 'bg-raised text-ink' : 'text-ink-2 hover:text-ink hover:bg-surface' }}">
+                                <span class="truncate">{{ $c->name }}</span>
+                                @if ($c->status === 'paused')<span class="ml-auto text-[10px] text-ink-3">paused</span>@endif
+                                @if ($c->problems)<span class="ml-auto text-[10px] text-warning" title="{{ implode("\n", $c->problems) }}">!</span>@endif
+                            </a>
+                        @endforeach
                     @endforeach
                 </div>
             @endforeach
@@ -63,6 +72,9 @@
                     <optgroup label="{{ $group }}">
                         @foreach ($projects as $p)
                             <option value="{{ route('project', $p->slug) }}" @selected(request()->route('slug') === $p->slug)>{{ $p->name }}</option>
+                            @foreach ($navChildren->get($p->slug, []) as $c)
+                                <option value="{{ route('project', $c->slug) }}" @selected(request()->route('slug') === $c->slug)>&nbsp;&nbsp;&nbsp;{{ $p->name }} / {{ $c->name }}</option>
+                            @endforeach
                         @endforeach
                     </optgroup>
                 @endforeach

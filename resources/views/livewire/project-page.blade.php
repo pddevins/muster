@@ -2,7 +2,13 @@
     <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div class="min-w-0">
             <div class="flex items-center gap-2 text-[11px] uppercase tracking-wider text-ink-3">
-                <span class="size-2 rounded-full" style="background: {{ $project->color }}"></span>{{ $project->group }}
+                <span class="size-2 rounded-full" style="background: {{ $project->color }}"></span>
+                @if ($parent)
+                    <a href="{{ route('project', $parent->slug) }}" wire:navigate class="hover:text-ink hover:underline underline-offset-2">{{ $parent->name }}</a>
+                    <span aria-hidden="true">/</span><span>Sub-project</span>
+                @else
+                    {{ $project->group }}
+                @endif
                 @if ($project->status !== 'active')<span class="rounded bg-raised px-1.5 normal-case tracking-normal">{{ $project->status }}</span>@endif
             </div>
             <h1 class="text-2xl font-semibold tracking-tight mt-1">{{ $project->name }}</h1>
@@ -44,6 +50,30 @@
             <div class="font-medium">Registry problems in {{ basename($project->file) }}</div>
             <ul class="list-disc pl-5 mt-1">@foreach ($project->problems as $problem)<li>{{ $problem }}</li>@endforeach</ul>
         </div>
+    @endif
+
+    @if ($children->isNotEmpty())
+        <section class="mb-6">
+            <h2 class="text-xs uppercase tracking-wider text-ink-2 mb-2">Sub-projects</h2>
+            <div class="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+                @foreach ($children as $child)
+                    <article wire:key="child-{{ $child->slug }}" class="min-w-0 rounded-xl border border-line bg-page overflow-hidden flex flex-col" style="border-top: 3px solid {{ $child->color }}">
+                        <a href="{{ route('project', $child->slug) }}" wire:navigate class="flex items-start justify-between gap-3 px-4 pt-3 pb-2 group">
+                            <div class="min-w-0">
+                                <div class="font-semibold text-base group-hover:underline underline-offset-2 truncate">{{ $child->name }}</div>
+                                @if ($child->description)<div class="text-ink-2 text-xs mt-0.5 line-clamp-2">{{ $child->description }}</div>@endif
+                            </div>
+                            <span class="text-ink-3 group-hover:text-ink mt-1" aria-hidden="true">→</span>
+                        </a>
+                        <div class="px-2 pb-2 space-y-2 flex-1">
+                            @foreach ($cardWidgets($child) as $i)
+                                <livewire:widget :slug="$child->slug" :index="$i" mode="card" :key="$child->slug.'-card-'.$i" />
+                            @endforeach
+                        </div>
+                    </article>
+                @endforeach
+            </div>
+        </section>
     @endif
 
     <div class="grid gap-4 xl:grid-cols-2">

@@ -76,6 +76,10 @@ Core widget types, always available:
 | `triage` | A `.csv` or `.tsv` (`file:`) | Sort through a list of anything: search, sortable columns (numbers and dates sort as such), filters, and per-row flags **important / possibility / unlikely / discard** (click again to clear). The file is never written; flags go in `<file>.triage.json` beside it, keyed by `key:`, so a re-exported list keeps them. Roles are guessed and can be set: `key` (unique per row), `columns` (table, max 6 guessed), `detail` (long text under the first column), `badge`. `editable: false` makes it read-only. Card: triage progress. Not used by alerts or the digest |
 | `endpoints` | URLs | Up/down and latency, checked in parallel, cached 60 s. Self-signed certificates are accepted |
 
+### Sub-projects
+
+A project can sit inside another with `parent: <slug>`, for work that splits into parts that each want their own page (one folder per city, per client, per box). A sub-project is left off the overview and listed on its parent's card, on the parent's page as cards, and under the parent in the sidebar; its page links back to the parent. Nesting is one level deep, and a `parent:` that names a missing project, the project itself or another sub-project is reported by `muster:check` and ignored. Archiving the parent hides its sub-projects too. Each sub-project is still its own file with its own widgets, alerts and digest lines.
+
 On a project page, any widget taller than 24rem starts collapsed at that height, fading out behind an **Expand** link; expanded, it shows **Collapse** at the top right and at the bottom. Every type gets this from the widget frame (`resources/views/livewire/widget.blade.php`), and the choice lasts until the page is reloaded.
 
 Markdown files inside a project folder open in the built-in viewer (`/p/<slug>/doc?f=path.md`), which links to the other markdown files in the same folder, with Prev and Next.
